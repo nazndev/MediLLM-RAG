@@ -1,6 +1,6 @@
 """
-Chest X-Ray Analysis Web UI using Apple FastVLM
-Interactive interface for analyzing chest X-rays with a Vision-Language Model
+X-Ray Analysis Web UI using Apple FastVLM
+Interactive interface for analyzing X-ray images with a Vision-Language Model
 """
 
 import gradio as gr
@@ -8,6 +8,7 @@ from PIL import Image
 from model_template import XRayModel
 from use_test_dataset import load_test_dataset
 import random
+import os
 
 # Initialize model
 print("Loading Apple FastVLM model...")
@@ -20,7 +21,7 @@ test_dataset = load_test_dataset()
 
 def analyze_image(image, custom_prompt=None):
     """
-    Analyze a chest X-ray image using FastVLM
+    Analyze an X-ray image using FastVLM
     
     Args:
         image: PIL Image
@@ -36,7 +37,7 @@ def analyze_image(image, custom_prompt=None):
     if custom_prompt and custom_prompt.strip():
         prompt = custom_prompt
     else:
-        prompt = "Analyze this chest X-ray image. Does it show signs of pneumonia or is it normal? Explain your reasoning in detail."
+        prompt = "Analyze this X-ray image. Describe any abnormalities or findings you observe. Explain your reasoning in detail."
     
     # Get analysis
     analysis = model.analyze_xray(image, prompt)
@@ -60,9 +61,84 @@ def analyze_image(image, custom_prompt=None):
     return result
 
 
+def analyze_with_loading(image, custom_prompt=None):
+    """
+    Analyze image with loading indicator
+    
+    Args:
+        image: PIL Image
+        custom_prompt: Optional custom prompt
+        
+    Returns:
+        tuple: (loading_html, result)
+    """
+    if image is None:
+        return "", "Please upload an image"
+    
+    # Show loading indicator
+    loading_html = """
+    <div style="text-align: center; padding: 20px; background: #f0f8ff; border-radius: 10px; margin: 10px 0;">
+        <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; animation: spin 2s linear infinite;"></div>
+        <p style="margin-top: 15px; color: #2c3e50; font-weight: bold;">🤖 AI is analyzing your X-ray image...</p>
+        <p style="color: #7f8c8d; font-size: 14px;">This may take 5-10 seconds</p>
+    </div>
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    """
+    
+    # Get analysis
+    result = analyze_image(image, custom_prompt)
+    
+    # Hide loading indicator
+    loading_html = ""
+    
+    return loading_html, result
+
+
+def classify_with_loading(image):
+    """
+    Classify image with loading indicator
+    
+    Args:
+        image: PIL Image
+        
+    Returns:
+        tuple: (loading_html, result)
+    """
+    if image is None:
+        return "", "Please upload an image"
+    
+    # Show loading indicator
+    loading_html = """
+    <div style="text-align: center; padding: 20px; background: #fff3cd; border-radius: 10px; margin: 10px 0;">
+        <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #ffc107; border-radius: 50%; animation: spin 2s linear infinite;"></div>
+        <p style="margin-top: 15px; color: #856404; font-weight: bold;">🎯 AI is classifying your X-ray image...</p>
+        <p style="color: #6c757d; font-size: 14px;">Analyzing for abnormalities</p>
+    </div>
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    """
+    
+    # Get classification
+    result = classify_image(image)
+    
+    # Hide loading indicator
+    loading_html = ""
+    
+    return loading_html, result
+
+
 def classify_image(image):
     """
-    Classify X-ray as NORMAL or PNEUMONIA
+    Classify X-ray as NORMAL or ABNORMAL
     
     Args:
         image: PIL Image
@@ -75,7 +151,7 @@ def classify_image(image):
     
     # Get classification
     prediction, confidence, analysis = model.classify_xray(image)
-    class_name = "NORMAL" if prediction == 0 else "PNEUMONIA"
+    class_name = "NORMAL" if prediction == 0 else "ABNORMAL"
     emoji = "✅" if prediction == 0 else "⚠️"
     
     result = f"""
@@ -115,11 +191,11 @@ def load_random_sample(class_type):
 
 
 # Create Gradio interface
-with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) as demo:
+with gr.Blocks(title="X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) as demo:
     gr.Markdown("""
-    # 🏥 Chest X-Ray Analysis with Apple FastVLM
+    # 🏥 X-Ray Analysis with Apple FastVLM
     
-    Analyze chest X-ray images using a state-of-the-art Vision-Language Model.
+    Analyze X-ray images using a state-of-the-art Vision-Language Model.
     
     **Model**: apple/FastVLM-0.5B  
     **Type**: Vision-Language Model (VLM)  
@@ -130,7 +206,7 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         with gr.Row():
             with gr.Column():
                 input_image = gr.Image(
-                    label="Upload Chest X-Ray Image",
+                    label="Upload X-Ray Image",
                     type="pil",
                     height=400
                 )
@@ -145,6 +221,9 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
                     analyze_btn = gr.Button("🔬 Analyze Image", variant="primary", size="lg")
                     clear_btn = gr.ClearButton([input_image, custom_prompt], value="🗑️ Clear")
                 
+                # Loading indicator
+                loading_indicator = gr.HTML("", visible=False)
+                
                 gr.Markdown("### 📁 Try Sample Images:")
                 with gr.Row():
                     normal_btn = gr.Button("Load NORMAL Sample", size="sm")
@@ -155,9 +234,9 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         
         # Button actions
         analyze_btn.click(
-            fn=analyze_image,
+            fn=analyze_with_loading,
             inputs=[input_image, custom_prompt],
-            outputs=analysis_output
+            outputs=[loading_indicator, analysis_output]
         )
         
         normal_btn.click(
@@ -174,7 +253,7 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         with gr.Row():
             with gr.Column():
                 classify_input = gr.Image(
-                    label="Upload Chest X-Ray Image",
+                    label="Upload X-Ray Image",
                     type="pil",
                     height=400
                 )
@@ -182,6 +261,9 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
                 with gr.Row():
                     classify_btn = gr.Button("🎯 Classify", variant="primary", size="lg")
                     classify_clear = gr.ClearButton([classify_input], value="🗑️ Clear")
+                
+                # Loading indicator for classification
+                classify_loading = gr.HTML("", visible=False)
                 
                 gr.Markdown("### 📁 Try Sample Images:")
                 with gr.Row():
@@ -193,9 +275,9 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         
         # Button actions for classification tab
         classify_btn.click(
-            fn=classify_image,
+            fn=classify_with_loading,
             inputs=classify_input,
-            outputs=classify_output
+            outputs=[classify_loading, classify_output]
         )
         
         normal_btn2.click(
@@ -213,7 +295,7 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         ## About This Application
         
         This application uses **Apple FastVLM-0.5B**, a state-of-the-art Vision-Language Model,
-        to analyze chest X-ray images.
+        to analyze X-ray images.
         
         ### Model Information
         - **Model**: apple/FastVLM-0.5B
@@ -227,13 +309,13 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         **Analysis Mode**: The model analyzes X-ray images and provides detailed descriptions
         in natural language, similar to how a radiologist might describe findings.
         
-        **Classification Mode**: The model is prompted to classify images as NORMAL or PNEUMONIA,
+        **Classification Mode**: The model is prompted to classify images as NORMAL or ABNORMAL,
         then the response is parsed to extract a binary classification.
         
         ### Differences from Traditional Classification Models
         
         **Traditional Models (e.g., ViT for classification)**:
-        - Trained specifically on labeled chest X-ray datasets
+        - Trained specifically on labeled X-ray datasets
         - Output: Direct class probabilities (0.95 = 95% confidence)
         - Faster and more accurate for specific tasks
         
@@ -245,7 +327,7 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         
         ### Dataset
         - **Source**: keremberke/chest-xray-classification  
-        - **Test Set**: 582 images (171 NORMAL, 411 PNEUMONIA)
+        - **Test Set**: 582 images (171 NORMAL, 411 ABNORMAL)
         
         ### Important Disclaimer
         
@@ -271,8 +353,8 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
         
         ### For Better Medical Classification
         
-        If you need accurate pneumonia detection, consider using models specifically
-        trained for chest X-ray classification, such as:
+        If you need accurate X-ray analysis, consider using models specifically
+        trained for X-ray classification, such as:
         - lxyuan/vit-xray-pneumonia-classification
         - microsoft/swin-tiny-patch4-window7-224
         - Other medical imaging-specific models
@@ -287,11 +369,15 @@ with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) a
 # Launch the app
 if __name__ == "__main__":
     print("\n" + "="*70)
-    print("🚀 Starting Chest X-Ray Analysis Web UI (FastVLM)")
+    print("🚀 Starting X-Ray Analysis Web UI (FastVLM)")
     print("="*70)
+    # Get port from environment variable or use default
+    port = int(os.environ.get('GRADIO_SERVER_PORT', 7860))
+    
     demo.launch(
         share=False,
         server_name="127.0.0.1",
-        server_port=7860,
-        show_error=True
+        server_port=port,
+        show_error=True,
+        inbrowser=True
     )

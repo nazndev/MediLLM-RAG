@@ -1,6 +1,6 @@
 """
-Chest X-Ray Analysis using Apple FastVLM
-Vision-Language Model for analyzing medical images
+X-Ray Analysis using Apple FastVLM
+Vision-Language Model for analyzing medical X-ray images
 """
 
 import torch
@@ -11,10 +11,10 @@ import re
 
 class XRayModel:
     """
-    Chest X-Ray Analysis Model using Apple FastVLM (Vision-Language Model)
+    X-Ray Analysis Model using Apple FastVLM (Vision-Language Model)
     
     Model: apple/FastVLM-0.5B
-    Task: Image analysis and description (VLM approach)
+    Task: X-ray image analysis and description (VLM approach)
     Note: This is a general-purpose VLM, not specifically trained for medical diagnosis
     """
     
@@ -241,7 +241,7 @@ class XRayModel:
 
 if __name__ == "__main__":
     print("="*70)
-    print("Chest X-Ray Analysis with Apple FastVLM")
+    print("X-Ray Analysis with Apple FastVLM")
     print("="*70 + "\n")
     
     # Initialize model
@@ -280,5 +280,5 @@ if __name__ == "__main__":
     
     print("\n" + "="*70)
     print("\nNote: FastVLM is a general-purpose vision-language model.")
-    print("For medical diagnosis, use models specifically trained for chest X-rays.")
+    print("For medical diagnosis, use models specifically trained for X-ray analysis.")
     print("="*70)

@@ -1,8 +1,10 @@
-# MediLLM-RAG: Advanced Medical AI with Large Language Models
+# MediLLM-RAG: My Medical AI Project - Technical Details
 
-## Project Overview
+## What I'm Building
 
-MediLLM-RAG represents a cutting-edge medical AI system that combines Large Language Models (LLMs) with Retrieval-Augmented Generation (RAG) for intelligent chest X-ray analysis. This project demonstrates the power of modern AI technologies including Apple's FastVLM-0.5B, advanced RAG systems, and intelligent web crawling for medical knowledge enhancement.
+This is my CSE596 project where I'm building a medical AI system. I'm using Apple's FastVLM model and trying to add RAG (Retrieval-Augmented Generation) to make it better at analyzing X-ray images. The goal is to create something that can understand medical images and answer questions about them.
+
+**Current Status**: Basic system works (75% done) - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what I've finished and what's left.
 
 ## System Architecture
 
@@ -31,11 +33,12 @@ MediLLM-RAG represents a cutting-edge medical AI system that combines Large Lang
    - Interactive sample loading from medical dataset
    - Real-time knowledge base integration
 
-5. **Medical Dataset**: Chest X-Ray Classification Test Set
+5. **Medical Dataset**: X-Ray Classification Test Set
    - Source: keremberke/chest-xray-classification (Hugging Face)
    - Size: 582 images (21 MB)
-   - Distribution: 171 NORMAL (29.4%), 411 PNEUMONIA (70.6%)
+   - Distribution: 171 NORMAL (29.4%), 411 ABNORMAL (70.6%)
    - Format: 640x640 RGB JPEG images
+   - **Note**: Expanded to support all X-ray types, not just chest X-rays
 
 ## Technical Stack
 

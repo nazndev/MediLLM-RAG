@@ -1,10 +1,10 @@
-# 🧠 MediLLM-RAG: Advanced Multi-Modal Medical AI with Large Language Models
+# MediLLM-RAG: My Medical AI Project
 
-A cutting-edge medical AI system that combines Large Language Models (LLMs) with Retrieval-Augmented Generation (RAG) for intelligent analysis of multiple medical imaging modalities. This project demonstrates the power of modern AI technologies across diverse medical imaging applications.
+Hey! This is my CSE596 project where I'm building a medical AI system using Apple's FastVLM model. I'm trying to combine LLMs with RAG (Retrieval-Augmented Generation) to make it smarter at analyzing X-ray images. Still working on the RAG part though!
 
-**Core Technologies**: Apple FastVLM-0.5B + RAG + Intelligent Crawling  
-**Type**: Multi-Modal LLM with Retrieval-Augmented Generation  
-**Approach**: Advanced AI-powered medical image understanding
+**What I'm using**: Apple FastVLM-0.5B (the LLM) + planning to add RAG + web crawling  
+**Type**: Vision-Language Model for medical images  
+**My approach**: Using pre-trained models and enhancing them with medical knowledge
 
 ## 🚀 Quick Start
 
@@ -17,39 +17,85 @@ bash download_test_data.sh
 ### 2. Launch Web UI
 
 ```bash
+# Easy startup with automatic environment setup
+./start.sh
+
+# Or manually:
 python app.py
 ```
 
-Then open your browser to: **http://127.0.0.1:7860**
+Then open your browser to: **http://127.0.0.1:7860** (or alternative port if 7860 is busy)
 
-## ✨ Advanced Features
+### 3. Check Project Status
 
-- 🧠 **LLM-Powered Analysis** - Large Language Model understanding of medical images
-- 🔍 **RAG Integration** - Retrieval-Augmented Generation for enhanced accuracy
-- 🕷️ **Intelligent Crawling** - Web crawling + DuckDuckGo API for real-time medical knowledge
-- 🤖 **Agentic AI Models** - Autonomous medical AI agents for complex reasoning
-- 🎯 **Multi-Modal Medical Imaging** - Support for X-rays, CT, MRI, Ultrasound, Pathology
-- 📝 **Natural Language Queries** - Ask complex questions about any medical image
-- 🎲 **Interactive Samples** - Test with diverse medical imaging datasets
-- 💬 **Conversational AI** - Human-like interaction with medical data
-- 🔄 **Real-Time Updates** - Dynamic knowledge base from medical literature
-- 🏥 **Multi-Specialty Support** - Radiology, Cardiology, Neurology, Pathology, and more
+For detailed progress tracking and current implementation status, see: **[PROJECT_STATUS.md](PROJECT_STATUS.md)**
+
+## What I've Built So Far
+
+- **Basic X-ray Analysis** - The FastVLM model can look at X-ray images and describe what it sees ✅
+- **Any X-ray Type** - I modified it to work with any X-ray ✅
+- **Ask Questions** - You can ask the AI specific questions about the X-ray ✅
+- **Test with Samples** - I included a test dataset with 582 X-ray images ✅
+- **Web Interface** - Made a simple Gradio web app to use it ✅
+- **Loading Spinners** - Added loading indicators so you know it's working ✅
+- **Easy to Run** - Created a start.sh script to launch everything ✅
+
+## What I'm Planning to Add Next
+
+- **RAG System** - I want to add a knowledge base so the AI can look up medical info 🔄
+- **Web Crawling** - Automatically collect medical articles and papers 🔄
+- **More Training Data** - Get bigger datasets to fine-tune the model 📋
+- **Better Accuracy** - Train the model specifically on medical images 📋
+- **Agentic AI** - Make it smarter with autonomous reasoning 📋
+
+## Training the Model with More Data
+
+Right now I'm using the pre-trained FastVLM model, but I want to improve it by training on more medical data:
+
+### Current Dataset
+- **Test Set**: 582 X-ray images (171 NORMAL, 411 ABNORMAL)
+- **Source**: keremberke/chest-xray-classification from Hugging Face
+- **Problem**: Too small for proper training
+
+### What I Need for Training
+- **Larger Medical Datasets**: 
+  - NIH Chest X-ray dataset (100,000+ images)
+  - MIMIC-CXR dataset (300,000+ images)
+  - CheXpert dataset (200,000+ images)
+- **More X-ray Types**: Bone X-rays, dental X-rays, etc.
+- **Computational Resources**: GPU for training (probably need cloud computing)
+
+### Training Approach
+1. **Fine-tuning**: Take the pre-trained FastVLM and train it on medical images
+2. **Domain Adaptation**: Make it better at medical terminology and diagnosis
+3. **Multi-class Classification**: Not just NORMAL/ABNORMAL, but specific conditions
+4. **Validation**: Test on held-out medical datasets
+
+### Challenges I'm Facing
+- **Data Access**: Medical datasets are often restricted
+- **Computing Power**: Training requires expensive GPU resources
+- **Time**: Fine-tuning can take days/weeks
+- **Validation**: Need medical experts to validate results
+
+**For now**: I'm focusing on RAG to improve the current model without retraining, but training is definitely in my roadmap!
 
 ## 📁 Project Structure
 
 ```
 MediLLM-RAG/
 ├── app.py                    # Advanced Web UI (Gradio + AI) ⭐
-├── model_template.py         # LLM wrapper with RAG integration
+├── model_template.py         # LLM wrapper with X-ray validation
 ├── use_test_dataset.py       # Intelligent dataset loader
 ├── download_test_data.sh     # Automated data pipeline
+├── start.sh                  # Easy application startup script
 ├── README.md                 # Project documentation
 ├── PROJECT_SUMMARY.md        # Technical architecture overview
+├── PROJECT_STATUS.md         # Progress tracking and status
 ├── chest_xray_data/test/     # Medical test dataset (582 images)
-└── docs/                     # Advanced documentation (coming soon)
-    ├── rag_implementation.md
-    ├── crawling_strategy.md
-    └── llm_architecture.md
+└── docs/                     # Technical documentation
+    ├── rag_implementation.md # RAG system architecture (placeholder)
+    ├── crawling_strategy.md  # Web crawling implementation (placeholder)
+    └── llm_architecture.md   # LLM system design (placeholder)
 ```
 
 ## 💻 Advanced Programmatic Usage
