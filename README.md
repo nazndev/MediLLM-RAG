@@ -91,11 +91,7 @@ MediLLM-RAG/
 ├── README.md                 # Project documentation
 ├── PROJECT_SUMMARY.md        # Technical architecture overview
 ├── PROJECT_STATUS.md         # Progress tracking and status
-├── chest_xray_data/test/     # Medical test dataset (582 images)
-└── docs/                     # Technical documentation
-    ├── rag_implementation.md # RAG system architecture (placeholder)
-    ├── crawling_strategy.md  # Web crawling implementation (placeholder)
-    └── llm_architecture.md   # LLM system design (placeholder)
+└── chest_xray_data/test/     # Medical test dataset (582 images)
 ```
 
 ## 💻 Advanced Programmatic Usage

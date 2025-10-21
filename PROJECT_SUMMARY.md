@@ -79,11 +79,6 @@ MediLLM-RAG/
 ├── download_test_data.sh       # Automated data pipeline
 ├── README.md                   # Project documentation
 ├── PROJECT_SUMMARY.md          # Technical architecture overview
-├── docs/                       # Advanced documentation
-│   ├── rag_implementation.md   # RAG system architecture
-│   ├── crawling_strategy.md    # Web crawling implementation
-│   ├── llm_architecture.md     # LLM system design
-│   └── api_documentation.md    # API usage guide
 ├── src/                        # Source code modules
 │   ├── llm/                    # LLM processing modules
 │   ├── rag/                    # RAG implementation
