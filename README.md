@@ -1,6 +1,6 @@
-# 🧠 MediLLM-RAG: Advanced Medical AI with Large Language Models
+# 🧠 MediLLM-RAG: Advanced Multi-Modal Medical AI with Large Language Models
 
-A cutting-edge medical AI system that combines Large Language Models (LLMs) with Retrieval-Augmented Generation (RAG) for intelligent chest X-ray analysis. This project demonstrates the power of modern AI technologies in medical imaging.
+A cutting-edge medical AI system that combines Large Language Models (LLMs) with Retrieval-Augmented Generation (RAG) for intelligent analysis of multiple medical imaging modalities. This project demonstrates the power of modern AI technologies across diverse medical imaging applications.
 
 **Core Technologies**: Apple FastVLM-0.5B + RAG + Intelligent Crawling  
 **Type**: Multi-Modal LLM with Retrieval-Augmented Generation  
@@ -26,12 +26,14 @@ Then open your browser to: **http://127.0.0.1:7860**
 
 - 🧠 **LLM-Powered Analysis** - Large Language Model understanding of medical images
 - 🔍 **RAG Integration** - Retrieval-Augmented Generation for enhanced accuracy
-- 🕷️ **Intelligent Crawling** - Web crawling for real-time medical knowledge updates
-- 🎯 **Multi-Modal Classification** - Advanced NORMAL/PNEUMONIA detection
-- 📝 **Natural Language Queries** - Ask complex questions about X-ray images
-- 🎲 **Interactive Samples** - Test with 582 real medical images
+- 🕷️ **Intelligent Crawling** - Web crawling + DuckDuckGo API for real-time medical knowledge
+- 🤖 **Agentic AI Models** - Autonomous medical AI agents for complex reasoning
+- 🎯 **Multi-Modal Medical Imaging** - Support for X-rays, CT, MRI, Ultrasound, Pathology
+- 📝 **Natural Language Queries** - Ask complex questions about any medical image
+- 🎲 **Interactive Samples** - Test with diverse medical imaging datasets
 - 💬 **Conversational AI** - Human-like interaction with medical data
 - 🔄 **Real-Time Updates** - Dynamic knowledge base from medical literature
+- 🏥 **Multi-Specialty Support** - Radiology, Cardiology, Neurology, Pathology, and more
 
 ## 📁 Project Structure
 

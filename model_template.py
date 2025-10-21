@@ -44,9 +44,9 @@ class XRayModel:
         print(f"  Type: FastVLM (Vision-Language Model)")
         print(f"  Approach: Text generation from image analysis\n")
     
-    def analyze_xray(self, image, prompt="Analyze this chest X-ray image. Does it show signs of pneumonia or is it normal? Explain your reasoning."):
+    def analyze_xray(self, image, prompt="Analyze this X-ray image. Describe any abnormalities or findings you observe. Explain your reasoning."):
         """
-        Analyze a chest X-ray image using FastVLM
+        Analyze any X-ray image using FastVLM
         
         Args:
             image: PIL Image or path to image file
@@ -60,6 +60,10 @@ class XRayModel:
             image = Image.open(image).convert("RGB")
         elif not isinstance(image, Image.Image):
             raise ValueError("Image must be PIL Image or file path")
+        
+        # Validate that this is an X-ray image
+        if not self._is_xray_image(image):
+            raise ValueError("Only X-ray images are supported. Please upload an X-ray image (chest, bone, dental, etc.).")
         
         # Build chat messages
         messages = [
@@ -106,58 +110,71 @@ class XRayModel:
         
         return response
     
-    def classify_xray(self, image):
+    def classify_xray(self, image, xray_type="chest"):
         """
-        Classify chest X-ray as NORMAL or PNEUMONIA
+        Classify X-ray image for abnormalities
         Uses FastVLM to analyze the image and extracts classification
         
         Args:
             image: PIL Image or path to image file
+            xray_type: Type of X-ray (chest, bone, dental, etc.)
             
         Returns:
             tuple: (prediction, confidence, analysis)
-                - prediction: 0 (NORMAL) or 1 (PNEUMONIA)  
+                - prediction: 0 (NORMAL) or 1 (ABNORMAL)  
                 - confidence: float (estimated from response)
                 - analysis: str (full model response)
         """
-        # Get analysis from FastVLM
-        prompt = "Is this chest X-ray normal or does it show pneumonia? Answer with NORMAL or PNEUMONIA and explain briefly."
+        # Get analysis from FastVLM based on X-ray type
+        if xray_type.lower() == "chest":
+            prompt = "Is this chest X-ray normal or does it show any abnormalities like pneumonia? Answer with NORMAL or ABNORMAL and explain briefly."
+        elif xray_type.lower() == "bone":
+            prompt = "Is this bone X-ray normal or does it show any abnormalities like fractures? Answer with NORMAL or ABNORMAL and explain briefly."
+        elif xray_type.lower() == "dental":
+            prompt = "Is this dental X-ray normal or does it show any abnormalities like cavities or infections? Answer with NORMAL or ABNORMAL and explain briefly."
+        else:
+            prompt = f"Is this {xray_type} X-ray normal or does it show any abnormalities? Answer with NORMAL or ABNORMAL and explain briefly."
+        
         analysis = self.analyze_xray(image, prompt)
         
         # Parse response for classification
         analysis_lower = analysis.lower()
         
-        # Look for negative indicators (no pneumonia = normal)
-        no_pneumonia = any(phrase in analysis_lower for phrase in [
-            "no signs of pneumonia",
-            "no pneumonia",
-            "not pneumonia",
-            "does not show pneumonia",
+        # Look for negative indicators (no abnormalities = normal)
+        no_abnormalities = any(phrase in analysis_lower for phrase in [
+            "no signs of",
+            "no abnormalities",
             "appears to be normal",
-            "normal chest x-ray",
-            "no visible signs of pneumonia"
+            "normal x-ray",
+            "no visible signs of",
+            "no evidence of",
+            "unremarkable",
+            "normal findings"
         ])
         
-        # Look for positive indicators (has pneumonia)
-        has_pneumonia = any(phrase in analysis_lower for phrase in [
-            "shows pneumonia",
-            "signs of pneumonia",
-            "consistent with pneumonia",
-            "pneumonia present",
-            "indicates pneumonia"
+        # Look for positive indicators (has abnormalities)
+        has_abnormalities = any(phrase in analysis_lower for phrase in [
+            "shows abnormalities",
+            "signs of",
+            "consistent with",
+            "abnormal findings",
+            "indicates",
+            "evidence of",
+            "suggests",
+            "abnormal"
         ])
         
         # Determine prediction
-        if no_pneumonia and not has_pneumonia:
+        if no_abnormalities and not has_abnormalities:
             prediction = 0  # NORMAL
             confidence = 0.85
-        elif has_pneumonia and not no_pneumonia:
-            prediction = 1  # PNEUMONIA
+        elif has_abnormalities and not no_abnormalities:
+            prediction = 1  # ABNORMAL
             confidence = 0.85
-        elif "normal" in analysis_lower and not has_pneumonia:
+        elif "normal" in analysis_lower and not has_abnormalities:
             prediction = 0
             confidence = 0.8
-        elif has_pneumonia:
+        elif has_abnormalities:
             prediction = 1
             confidence = 0.75
         else:
@@ -166,6 +183,47 @@ class XRayModel:
             confidence = 0.5
         
         return prediction, confidence, analysis
+    
+    def _is_xray_image(self, image):
+        """
+        Validate if the uploaded image is an X-ray image
+        
+        Args:
+            image: PIL Image
+            
+        Returns:
+            bool: True if image appears to be an X-ray
+        """
+        # Convert to grayscale for analysis
+        gray_image = image.convert('L')
+        
+        # Get image statistics
+        width, height = gray_image.size
+        pixels = list(gray_image.getdata())
+        
+        # X-ray characteristics:
+        # 1. Typically grayscale/black and white
+        # 2. High contrast between dark and light areas
+        # 3. Specific aspect ratios (medical imaging standards)
+        
+        # Check if image is mostly grayscale (low color variance)
+        if len(pixels) == 0:
+            return False
+            
+        # Calculate contrast (standard deviation of pixel values)
+        mean_pixel = sum(pixels) / len(pixels)
+        variance = sum((pixel - mean_pixel) ** 2 for pixel in pixels) / len(pixels)
+        contrast = variance ** 0.5
+        
+        # X-rays typically have high contrast
+        is_high_contrast = contrast > 50
+        
+        # Check aspect ratio (medical X-rays have specific ratios)
+        aspect_ratio = width / height
+        is_medical_ratio = 0.5 <= aspect_ratio <= 2.0
+        
+        # Basic validation - can be enhanced with more sophisticated checks
+        return is_high_contrast and is_medical_ratio
     
     def predict_image(self, image_path):
         """

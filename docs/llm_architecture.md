@@ -15,9 +15,10 @@ This document provides a comprehensive overview of the Large Language Model (LLM
 - **Architecture**: Multi-modal transformer with cross-attention
 
 #### Key Features
-- **Multi-modal Understanding**: Processes both text and images
+- **Universal Image Understanding**: Processes ANY type of image (medical, natural, technical, etc.)
+- **Multi-modal Understanding**: Processes both text and images seamlessly
 - **Efficient Processing**: Optimized for speed and memory usage
-- **Medical Context**: Enhanced for medical image analysis
+- **General-Purpose**: Pre-trained on diverse image-text pairs, not limited to medical
 - **Scalable Design**: Modular architecture for easy expansion
 
 ### 2. System Integration
