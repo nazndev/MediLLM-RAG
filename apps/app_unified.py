@@ -1,20 +1,20 @@
 """
 Unified X-Ray Analysis Web UI
-Combines standard FastVLM and RAG-enhanced analysis in a single interface
+Combines standard FastVLM and RAG analysis in a single interface
 """
 
-import gradio as gr
-from PIL import Image
 import sys
 from pathlib import Path
 
-# Add src directory to path for RAG imports
-sys.path.append(str(Path(__file__).parent / "src"))
+# Add project root to path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
 
-# Import both models
-from model_template import XRayModel
-from model_template_rag import XRayModelRAG
-from use_test_dataset import load_test_dataset
+import gradio as gr
+from PIL import Image
+from models.model_template import XRayModel
+from models.model_template_rag import XRayModelRAG
+from utils.dataset_loader import load_test_dataset
 import random
 import os
 
@@ -27,10 +27,10 @@ print("1. Loading Standard FastVLM model...")
 standard_model = XRayModel()
 print("✓ Standard model ready!")
 
-# RAG-enhanced model
-print("2. Loading RAG-enhanced FastVLM model...")
+# RAG model
+print("2. Loading FastVLM model with medical knowledge retrieval...")
 rag_model = XRayModelRAG(enable_rag=True)
-print("✓ RAG-enhanced model ready!")
+print("✓ RAG model ready!")
 
 # Load test dataset
 test_dataset = load_test_dataset()
@@ -40,12 +40,12 @@ print("=" * 50)
 
 def analyze_image_unified(image, analysis_mode, custom_prompt=None):
     """
-    Unified image analysis function that handles both standard and RAG modes
+    Analyze an X-ray image using either Standard or RAG mode
     
     Args:
         image: PIL Image
-        analysis_mode: "Standard" or "RAG-Enhanced"
-        custom_prompt: Optional custom prompt
+        custom_prompt: Optional custom prompt for analysis
+        analysis_mode: "Standard" or "RAG"
         
     Returns:
         str: Formatted analysis result
@@ -60,11 +60,11 @@ def analyze_image_unified(image, analysis_mode, custom_prompt=None):
         prompt = "Analyze this X-ray image. Describe any abnormalities or findings you observe. Explain your reasoning in detail."
     
     # Choose model based on analysis mode
-    if analysis_mode == "RAG-Enhanced":
+    if analysis_mode == "RAG":
         model = rag_model
         use_rag = True
-        mode_text = "RAG-Enhanced"
-        enhancement_text = "with medical knowledge retrieval"
+        mode_text = "With Medical Knowledge"
+        enhancement_text = "with medical knowledge"
     else:
         model = standard_model
         use_rag = False
@@ -72,14 +72,14 @@ def analyze_image_unified(image, analysis_mode, custom_prompt=None):
         enhancement_text = "basic analysis"
     
     # Get analysis
-    if analysis_mode == "RAG-Enhanced":
+    if analysis_mode == "RAG":
         analysis = model.analyze_xray(image, prompt, use_rag=use_rag)
     else:
         analysis = model.analyze_xray(image, prompt)
     
     # Format result
     result = f"""
-# 🔬 {mode_text} X-Ray Analysis
+# 🔬 X-Ray Analysis ({mode_text})
 
 ## Model Response:
 {analysis}
@@ -88,11 +88,10 @@ def analyze_image_unified(image, analysis_mode, custom_prompt=None):
 
 **Model**: Apple FastVLM-0.5B  
 **Type**: Vision-Language Model  
-**Mode**: {mode_text} Analysis  
-**Enhancement**: {'RAG (Retrieval-Augmented Generation)' if use_rag else 'Standard Analysis'}  
+**Mode**: {mode_text}  
 **Approach**: Natural language image understanding {enhancement_text}
 
-⚠️ **Important**: This is a general-purpose vision-language model{' enhanced with medical knowledge retrieval' if use_rag else ''}, not specifically trained for medical diagnosis. Always consult healthcare professionals for medical decisions.
+⚠️ **Important**: This is a general-purpose vision-language model{' with medical knowledge retrieval' if use_rag else ''}, not specifically trained for medical diagnosis. Always consult healthcare professionals for medical decisions.
 """
     
     return result
@@ -100,11 +99,11 @@ def analyze_image_unified(image, analysis_mode, custom_prompt=None):
 
 def analyze_with_loading_unified(image, analysis_mode, custom_prompt=None):
     """
-    Analyze image with loading indicator for unified interface
+    Wrapper to show loading indicator while analyzing
     
     Args:
         image: PIL Image
-        analysis_mode: "Standard" or "RAG-Enhanced"
+        analysis_mode: "Standard" or "RAG"
         custom_prompt: Optional custom prompt
         
     Returns:
@@ -114,14 +113,14 @@ def analyze_with_loading_unified(image, analysis_mode, custom_prompt=None):
         return "", "Please upload an image"
     
     # Show loading indicator
-    mode_text = "RAG-Enhanced" if analysis_mode == "RAG-Enhanced" else "Standard"
-    enhancement_text = "with medical knowledge retrieval" if analysis_mode == "RAG-Enhanced" else ""
+    mode_text = "RAG" if analysis_mode == "RAG" else "Standard"
+    enhancement_text = "with medical knowledge" if analysis_mode == "RAG" else ""
     
     loading_html = f"""
     <div style="text-align: center; padding: 20px; background: #f0f8ff; border-radius: 10px; margin: 10px 0;">
         <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; animation: spin 2s linear infinite;"></div>
         <p style="margin-top: 15px; color: #2c3e50; font-weight: bold;">🤖 AI is analyzing your X-ray image {enhancement_text}...</p>
-        <p style="color: #7f8c8d; font-size: 14px;">Mode: {mode_text} Analysis</p>
+        <p style="color: #7f8c8d; font-size: 14px;">Mode: {mode_text}</p>
         <p style="color: #7f8c8d; font-size: 14px;">This may take 5-15 seconds</p>
     </div>
     <style>
@@ -141,13 +140,13 @@ def analyze_with_loading_unified(image, analysis_mode, custom_prompt=None):
     return loading_html, result
 
 
-def classify_image_unified(image, analysis_mode):
+def classify_xray_unified(image, analysis_mode):
     """
-    Unified classification function for both standard and RAG modes
+    Classify an X-ray image as NORMAL or ABNORMAL
     
     Args:
         image: PIL Image
-        analysis_mode: "Standard" or "RAG-Enhanced"
+        analysis_mode: "Standard" or "RAG"
         
     Returns:
         str: Classification result with analysis
@@ -156,17 +155,17 @@ def classify_image_unified(image, analysis_mode):
         return "Please upload an image"
     
     # Choose model based on analysis mode
-    if analysis_mode == "RAG-Enhanced":
+    if analysis_mode == "RAG":
         model = rag_model
         use_rag = True
-        mode_text = "RAG-Enhanced"
+        mode_text = "With Medical Knowledge"
     else:
         model = standard_model
         use_rag = False
         mode_text = "Standard"
     
     # Get classification
-    if analysis_mode == "RAG-Enhanced":
+    if analysis_mode == "RAG":
         prediction, confidence, analysis, rag_info = model.classify_xray(image, use_rag=use_rag)
         rag_context_info = ""
         if rag_info.get('context_count', 0) > 0:
@@ -179,7 +178,7 @@ def classify_image_unified(image, analysis_mode):
     emoji = "✅" if prediction == 0 else "⚠️"
     
     result = f"""
-# {emoji} {mode_text} Classification: {class_name}
+# {emoji} Classification ({mode_text}): {class_name}
 
 ## Estimated Confidence: {confidence:.1%}
 {rag_context_info}
@@ -191,13 +190,12 @@ def classify_image_unified(image, analysis_mode):
 
 **Classification Approach**:
 - The model analyzes the image using natural language understanding
-- {'Enhanced with medical knowledge retrieval (RAG)' if use_rag else 'Standard analysis without knowledge enhancement'}
+- {'With medical knowledge retrieval (RAG)' if use_rag else 'Standard analysis without additional knowledge'}
 - Extracts binary classification from the textual response
 - Confidence is estimated (VLMs don't provide probability scores)
 
 **Model**: Apple FastVLM-0.5B (Vision-Language Model)  
-**Mode**: {mode_text} Analysis  
-**Enhancement**: {'RAG (Retrieval-Augmented Generation)' if use_rag else 'Standard Analysis'}
+**Mode**: {mode_text}
 
 ⚠️ **Disclaimer**: This tool is for educational purposes only. Not for clinical use.
 """
@@ -211,7 +209,7 @@ def classify_with_loading_unified(image, analysis_mode):
     
     Args:
         image: PIL Image
-        analysis_mode: "Standard" or "RAG-Enhanced"
+        analysis_mode: "Standard" or "RAG"
         
     Returns:
         tuple: (loading_html, result)
@@ -220,14 +218,14 @@ def classify_with_loading_unified(image, analysis_mode):
         return "", "Please upload an image"
     
     # Show loading indicator
-    mode_text = "RAG-Enhanced" if analysis_mode == "RAG-Enhanced" else "Standard"
-    enhancement_text = "with medical knowledge retrieval" if analysis_mode == "RAG-Enhanced" else ""
+    mode_text = "RAG" if analysis_mode == "RAG" else "Standard"
+    enhancement_text = "with medical knowledge" if analysis_mode == "RAG" else ""
     
     loading_html = f"""
     <div style="text-align: center; padding: 20px; background: #fff3cd; border-radius: 10px; margin: 10px 0;">
         <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #ffc107; border-radius: 50%; animation: spin 2s linear infinite;"></div>
         <p style="margin-top: 15px; color: #856404; font-weight: bold;">🎯 AI is classifying your X-ray image {enhancement_text}...</p>
-        <p style="color: #6c757d; font-size: 14px;">Mode: {mode_text} Analysis</p>
+        <p style="color: #6c757d; font-size: 14px;">Mode: {mode_text}</p>
         <p style="color: #6c757d; font-size: 14px;">Analyzing for abnormalities</p>
     </div>
     <style>
@@ -239,7 +237,7 @@ def classify_with_loading_unified(image, analysis_mode):
     """
     
     # Get classification
-    result = classify_image_unified(image, analysis_mode)
+    result = classify_xray_unified(image, analysis_mode)
     
     # Hide loading indicator
     loading_html = ""
@@ -312,15 +310,15 @@ def get_system_stats():
 
 
 # Create unified Gradio interface
-with gr.Blocks(title="Unified X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) as demo:
+with gr.Blocks(title="Unified X-Ray Analysis - Compare Modes", theme=gr.themes.Soft()) as demo:
     gr.Markdown("""
-    # 🏥 Unified X-Ray Analysis System
+    # 🏥 Unified X-Ray Analysis - Compare Both Modes
     
-    Analyze X-ray images using Apple FastVLM with optional RAG enhancement.
-    Choose between Standard analysis or RAG-Enhanced analysis with medical knowledge retrieval.
+    Analyze X-ray images using Apple FastVLM. Compare Standard vs RAG modes.
     
-    **Models**: Apple FastVLM-0.5B (Standard + RAG-Enhanced)  
-    **Capabilities**: Image analysis, classification, and medical knowledge integration
+    **Models**: Apple FastVLM-0.5B  
+    **Modes**: Standard (No RAG) or RAG (With Medical Knowledge)  
+    **Capabilities**: Image analysis, classification, side-by-side comparison
     """)
     
     with gr.Tab("🔬 Image Analysis"):
@@ -333,10 +331,10 @@ with gr.Blocks(title="Unified X-Ray Analysis - FastVLM + RAG", theme=gr.themes.S
                 )
                 
                 analysis_mode = gr.Radio(
-                    choices=["Standard", "RAG-Enhanced"],
-                    value="RAG-Enhanced",
+                    choices=["Standard", "RAG"],
+                    value="RAG",
                     label="Analysis Mode",
-                    info="Choose between standard analysis or RAG-enhanced with medical knowledge"
+                    info="Standard (no RAG) or RAG (with medical knowledge)"
                 )
                 
                 custom_prompt = gr.Textbox(
@@ -387,10 +385,10 @@ with gr.Blocks(title="Unified X-Ray Analysis - FastVLM + RAG", theme=gr.themes.S
                 )
                 
                 classify_mode = gr.Radio(
-                    choices=["Standard", "RAG-Enhanced"],
-                    value="RAG-Enhanced",
+                    choices=["Standard", "RAG"],
+                    value="RAG",
                     label="Classification Mode",
-                    info="Choose between standard classification or RAG-enhanced with medical knowledge"
+                    info="Standard (no RAG) or RAG (with medical knowledge)"
                 )
                 
                 with gr.Row():
@@ -534,7 +532,7 @@ with gr.Blocks(title="Unified X-Ray Analysis - FastVLM + RAG", theme=gr.themes.S
 # Launch the unified app
 if __name__ == "__main__":
     print("\n" + "="*70)
-    print("🚀 Starting Unified X-Ray Analysis Web UI")
+    print("🚀 Starting Unified X-Ray Analysis - Compare Both Modes")
     print("="*70)
     # Get port from environment variable or use default
     port = int(os.environ.get('GRADIO_SERVER_PORT', 7860))

@@ -1,110 +1,108 @@
 #!/bin/bash
+# Quick Start Script for MediLLM-RAG Project
+# Provides easy access to all applications
 
-# ============================================================================
-# MediLLM-RAG Application Startup Script
-# ============================================================================
-# This script sets up the environment and starts the X-Ray Analysis application
-# ============================================================================
+# Activate virtual environment if it exists
+if [ -d ".venv" ]; then
+    echo "📦 Activating virtual environment..."
+    source .venv/bin/activate
+elif [ -d "venv" ]; then
+    echo "📦 Activating virtual environment..."
+    source venv/bin/activate
+fi
 
-echo "======================================================================"
-echo "🚀 Starting MediLLM-RAG: X-Ray Analysis Application"
-echo "======================================================================"
-echo ""
-
-# Check if Python is available
+# Detect Python command (python3 or python)
 if command -v python3 &> /dev/null; then
     PYTHON_CMD="python3"
 elif command -v python &> /dev/null; then
     PYTHON_CMD="python"
 else
-    echo "❌ Error: Python is not installed or not in PATH"
-    echo "Please install Python 3.8+ and try again"
+    echo "❌ Error: Python not found!"
+    echo "Please install Python 3.8 or higher"
     exit 1
 fi
 
-echo "✅ Found Python: $PYTHON_CMD"
+echo "=================================="
+echo "  MediLLM-RAG Quick Start"
+echo "=================================="
 echo ""
-
-# Check Python version
-PYTHON_VERSION=$($PYTHON_CMD --version 2>&1)
-echo "📋 Python Version: $PYTHON_VERSION"
+echo "Select an option:"
 echo ""
-
-# Check if virtual environment exists
-if [ -d ".venv" ]; then
-    echo "🔧 Activating virtual environment..."
-    source .venv/bin/activate
-    echo "✅ Virtual environment activated"
-else
-    echo "⚠️  Virtual environment not found. Creating one..."
-    $PYTHON_CMD -m venv .venv
-    source .venv/bin/activate
-    echo "✅ Virtual environment created and activated"
-    
-    echo ""
-    echo "📦 Installing required packages..."
-    pip install -q gradio transformers torch huggingface-hub datasets Pillow
-    echo "✅ Packages installed"
-fi
-
+echo "Setup & Installation:"
+echo "  1) Install Dependencies"
+echo "  2) Setup RAG System"
+echo "  3) Install Web Search (DuckDuckGo API)"
+echo "  4) Download Test Dataset"
 echo ""
-
-# Check if test dataset exists
-if [ ! -d "chest_xray_data/test" ]; then
-    echo "📥 Test dataset not found. Downloading..."
-    if [ -f "download_test_data.sh" ]; then
-        bash download_test_data.sh
-    else
-        echo "❌ Error: download_test_data.sh not found"
-        exit 1
-    fi
-    echo "✅ Test dataset downloaded"
-    echo ""
-fi
-
-# Check if required files exist
-if [ ! -f "app.py" ]; then
-    echo "❌ Error: app.py not found"
-    exit 1
-fi
-
-if [ ! -f "model_template.py" ]; then
-    echo "❌ Error: model_template.py not found"
-    exit 1
-fi
-
-echo "✅ All required files found"
+echo "Run Applications:"
+echo "  5) Standard App (No RAG)"
+echo "  6) RAG App (With Medical Knowledge)"
+echo "  7) Unified App (Compare Both)"
 echo ""
+echo "Testing & Verification:"
+echo "  8) Run Tests"
+echo "  9) Verify Installation"
+echo ""
+read -p "Enter choice [1-9]: " choice
 
-# Start the application
-echo "======================================================================"
-echo "🎯 Starting X-Ray Analysis Web Application..."
-echo "======================================================================"
-echo ""
-echo "📱 The application will be available at: http://127.0.0.1:7860"
-echo "⏳ Loading the FastVLM model (this may take 10-15 seconds)..."
-echo ""
-echo "🛑 Press Ctrl+C to stop the application"
-echo ""
-
-# Check if port 7860 is in use and find alternative
-PORT=7860
-if lsof -Pi :$PORT -sTCP:LISTEN -t >/dev/null 2>&1; then
-    echo "⚠️  Port $PORT is in use. Trying alternative ports..."
-    for alt_port in 7861 7862 7863 7864 7865; do
-        if ! lsof -Pi :$alt_port -sTCP:LISTEN -t >/dev/null 2>&1; then
-            PORT=$alt_port
-            echo "✅ Using port $PORT instead"
-            break
+case $choice in
+    1)
+        echo "📦 Installing Dependencies..."
+        echo ""
+        echo "Installing base requirements..."
+        $PYTHON_CMD -m pip install -r requirements.txt
+        echo ""
+        echo "Installing RAG requirements..."
+        $PYTHON_CMD -m pip install -r requirements_rag.txt
+        echo ""
+        echo "✅ All dependencies installed!"
+        ;;
+    2)
+        echo "⚙️  Setting up RAG System..."
+        bash scripts/setup_rag.sh
+        ;;
+    3)
+        echo "🔍 Installing Web Search (DuckDuckGo API)..."
+        bash scripts/install_web_search.sh
+        ;;
+    4)
+        echo "📥 Downloading Test Dataset..."
+        bash scripts/download_test_data.sh
+        ;;
+    5)
+        echo "🚀 Launching Standard App (No RAG)..."
+        $PYTHON_CMD -m apps.app_standard
+        ;;
+    6)
+        echo "🚀 Launching RAG App (With Medical Knowledge)..."
+        $PYTHON_CMD -m apps.app_rag
+        ;;
+    7)
+        echo "🚀 Launching Unified App (Compare Both)..."
+        $PYTHON_CMD -m apps.app_unified
+        ;;
+    8)
+        echo "🧪 Running Tests..."
+        $PYTHON_CMD -m tests.test_rag
+        ;;
+    9)
+        echo "✅ Verifying Installation..."
+        echo ""
+        echo "Checking Python version..."
+        $PYTHON_CMD --version
+        echo ""
+        echo "Checking installed packages..."
+        $PYTHON_CMD -m pip list | grep -E "gradio|transformers|torch|chromadb|duckduckgo"
+        echo ""
+        echo "Checking RAG system..."
+        if [ -d "data/vector_db" ]; then
+            echo "✅ Vector database exists"
+        else
+            echo "❌ Vector database not found - run option 2 (Setup RAG System)"
         fi
-    done
-    export GRADIO_SERVER_PORT=$PORT
-fi
-
-# Run the application
-$PYTHON_CMD app.py
-
-echo ""
-echo "======================================================================"
-echo "👋 Application stopped. Thank you for using MediLLM-RAG!"
-echo "======================================================================"
+        ;;
+    *)
+        echo "❌ Invalid choice. Please run again and select 1-9."
+        exit 1
+        ;;
+esac

@@ -1,242 +1,258 @@
-# MediLLM-RAG: My Medical AI Project
+# MediLLM-RAG: X-Ray Analysis with Vision-Language Model
 
-Hey! This is my CSE596 project where I'm building a medical AI system using Apple's FastVLM model. I'm trying to combine LLMs with RAG (Retrieval-Augmented Generation) to make it smarter at analyzing X-ray images. Still working on the RAG part though!
-
-**What I'm using**: Apple FastVLM-0.5B (the LLM) + planning to add RAG + web crawling  
-**Type**: Vision-Language Model for medical images  
-**My approach**: Using pre-trained models and enhancing them with medical knowledge
+Advanced medical imaging analysis system combining Apple's FastVLM with Retrieval-Augmented Generation (RAG) for enhanced chest X-ray interpretation.
 
 ## 🚀 Quick Start
 
-### 1. Download Test Data
-
+### Standard Mode (FastVLM only)
 ```bash
-bash download_test_data.sh
+python -m apps.app_standard
 ```
 
-### 2. Launch Web UI
-
+### RAG-Enhanced Mode (FastVLM + Medical Knowledge)
 ```bash
-# Easy startup with automatic environment setup
-./start.sh
-
-# Or manually:
-python app.py
+python -m apps.app_rag
 ```
 
-Then open your browser to: **http://127.0.0.1:7860** (or alternative port if 7860 is busy)
-
-### 3. Check Project Status
-
-For detailed progress tracking and current implementation status, see: **[PROJECT_STATUS.md](PROJECT_STATUS.md)**
-
-## What I've Built So Far
-
-- **Basic X-ray Analysis** - The FastVLM model can look at X-ray images and describe what it sees ✅
-- **Any X-ray Type** - I modified it to work with any X-ray ✅
-- **Ask Questions** - You can ask the AI specific questions about the X-ray ✅
-- **Test with Samples** - I included a test dataset with 582 X-ray images ✅
-- **Web Interface** - Made a simple Gradio web app to use it ✅
-- **Loading Spinners** - Added loading indicators so you know it's working ✅
-- **Easy to Run** - Created a start.sh script to launch everything ✅
-
-## What I'm Planning to Add Next
-
-- **RAG System** - I want to add a knowledge base so the AI can look up medical info 🔄
-- **Web Crawling** - Automatically collect medical articles and papers 🔄
-- **More Training Data** - Get bigger datasets to fine-tune the model 📋
-- **Better Accuracy** - Train the model specifically on medical images 📋
-- **Agentic AI** - Make it smarter with autonomous reasoning 📋
-
-## Training the Model with More Data
-
-Right now I'm using the pre-trained FastVLM model, but I want to improve it by training on more medical data:
-
-### Current Dataset
-- **Test Set**: 582 X-ray images (171 NORMAL, 411 ABNORMAL)
-- **Source**: keremberke/chest-xray-classification from Hugging Face
-- **Problem**: Too small for proper training
-
-### What I Need for Training
-- **Larger Medical Datasets**: 
-  - NIH Chest X-ray dataset (100,000+ images)
-  - MIMIC-CXR dataset (300,000+ images)
-  - CheXpert dataset (200,000+ images)
-- **More X-ray Types**: Bone X-rays, dental X-rays, etc.
-- **Computational Resources**: GPU for training (probably need cloud computing)
-
-### Training Approach
-1. **Fine-tuning**: Take the pre-trained FastVLM and train it on medical images
-2. **Domain Adaptation**: Make it better at medical terminology and diagnosis
-3. **Multi-class Classification**: Not just NORMAL/ABNORMAL, but specific conditions
-4. **Validation**: Test on held-out medical datasets
-
-### Challenges I'm Facing
-- **Data Access**: Medical datasets are often restricted
-- **Computing Power**: Training requires expensive GPU resources
-- **Time**: Fine-tuning can take days/weeks
-- **Validation**: Need medical experts to validate results
-
-**For now**: I'm focusing on RAG to improve the current model without retraining, but training is definitely in my roadmap!
+### Unified Mode (Both in one interface)
+```bash
+python -m apps.app_unified
+```
 
 ## 📁 Project Structure
 
 ```
-MediLLM-RAG/
-├── app.py                    # Advanced Web UI (Gradio + AI) ⭐
-├── model_template.py         # LLM wrapper with X-ray validation
-├── use_test_dataset.py       # Intelligent dataset loader
-├── download_test_data.sh     # Automated data pipeline
-├── start.sh                  # Easy application startup script
-├── README.md                 # Project documentation
-├── PROJECT_SUMMARY.md        # Technical architecture overview
-├── PROJECT_STATUS.md         # Progress tracking and status
-└── chest_xray_data/test/     # Medical test dataset (582 images)
+Xray-DataSet/
+├── apps/                          # Web applications
+│   ├── app_standard.py           # Standard FastVLM interface
+│   ├── app_rag.py                # RAG-enhanced interface
+│   └── app_unified.py            # Combined interface
+│
+├── models/                        # Model implementations
+│   ├── model_template.py         # Standard FastVLM wrapper
+│   └── model_template_rag.py     # RAG-enhanced model
+│
+├── src/                           # Core source code
+│   └── rag/                      # RAG system components
+│       ├── vector_db.py          # ChromaDB vector database
+│       ├── knowledge_base.py     # Medical knowledge base
+│       └── rag_engine.py         # RAG orchestration
+│
+├── utils/                         # Utility functions
+│   └── dataset_loader.py         # Dataset loading utilities
+│
+├── scripts/                       # Shell scripts
+│   ├── download_test_data.sh     # Download test dataset
+│   ├── setup_rag.sh              # Setup RAG system
+│   └── start.sh                  # Quick start script
+│
+├── tests/                         # Test files
+│   └── test_rag.py               # RAG system tests
+│
+├── docs/                          # Documentation
+│   ├── README.md                 # Main documentation
+│   ├── RAG_README.md             # RAG-specific docs
+│   ├── PROJECT_STATUS.md         # Project status
+│   └── PROJECT_SUMMARY.md        # Project summary
+│
+├── data/                          # Data storage
+│   ├── vector_db/                # Vector database storage
+│   └── knowledge_base/           # Medical knowledge files
+│
+└── chest_xray_data/              # Test dataset
+    └── test/                     # 582 test images
+        ├── NORMAL/               # 171 normal X-rays
+        └── PNEUMONIA/            # 411 pneumonia X-rays
 ```
 
-## 💻 Advanced Programmatic Usage
+## ✨ Features
 
+### Standard Mode
+- 🔬 Natural language X-ray analysis
+- 🎯 Binary classification (NORMAL/ABNORMAL)
+- 💬 Custom prompts for specific questions
+- 📊 Confidence scoring
+
+### RAG-Enhanced Mode
+- 📚 Medical knowledge retrieval
+- 🧠 Context-aware responses
+- 📖 Source attribution
+- 🎓 Improved accuracy with medical literature
+
+### Unified Mode
+- 🔄 Side-by-side comparison
+- 📈 Performance comparison
+- 🎛️ Mode switching
+- 📊 Detailed analysis comparison
+
+## 🛠️ Setup
+
+### 1. Download Test Dataset
+```bash
+bash scripts/download_test_data.sh
+```
+
+### 2. Setup RAG System (Optional)
+```bash
+bash scripts/setup_rag.sh
+```
+
+### 3. Run Tests
+```bash
+python -m tests.test_rag
+```
+
+## 💻 Usage Examples
+
+### Python API - Standard Model
 ```python
-from model_template import XRayModel
+from models.model_template import XRayModel
 
-# Initialize LLM with RAG capabilities
+# Initialize model
 model = XRayModel()
 
-# Advanced analysis with custom medical queries
+# Analyze X-ray
 analysis = model.analyze_xray(
     'xray.jpg',
-    prompt='Analyze this chest X-ray for pneumonia indicators and provide detailed medical reasoning'
+    prompt='Describe any abnormalities'
 )
-print(analysis)
 
-# Get intelligent classification with confidence
-prediction, confidence, analysis = model.classify_xray('xray.jpg')
-print(f'AI Classification: {"NORMAL" if prediction == 0 else "PNEUMONIA"}')
-print(f'Confidence Score: {confidence:.1%}')
-print(f'Detailed Analysis: {analysis}')
-
-# Future: RAG-enhanced queries
-# rag_analysis = model.rag_analyze_xray('xray.jpg', medical_context=True)
+# Classify
+prediction, confidence, details = model.classify_xray('xray.jpg')
 ```
 
-## 🤖 Advanced AI Architecture
+### Python API - RAG Model
+```python
+from models.model_template_rag import XRayModelRAG
 
-### Apple FastVLM-0.5B + RAG Integration
+# Initialize with RAG
+model = XRayModelRAG(enable_rag=True)
 
-- **Core LLM**: FastViTHD (vision encoder) + Qwen2-0.5B (language model)
-- **Parameters**: ~0.8B with RAG enhancement
-- **Approach**: Multi-Modal LLM with Retrieval-Augmented Generation
-- **Training**: Pre-trained on diverse image-text pairs + medical knowledge
-- **Advanced Capabilities**: 
-  - 🧠 Large Language Model reasoning
-  - 🔍 Retrieval-Augmented Generation
-  - 🕷️ Intelligent web crawling for knowledge updates
-  - 📊 Multi-modal image-text understanding
-  - 💬 Natural language medical queries
-  - 🔄 Real-time knowledge base updates
+# RAG-enhanced analysis
+analysis = model.analyze_xray(
+    'xray.jpg',
+    prompt='Analyze for pneumonia',
+    use_rag=True
+)
 
-### Key Differences from Traditional Classification
-
-**Traditional Models** (e.g., ViT):
-- ✅ Higher accuracy on specific tasks (96-97% on chest X-rays)
-- ✅ Direct probability outputs
-- ✅ Faster inference
-- ❌ Limited to predefined classes
-- ❌ No explanations
-
-**LLM + RAG Systems** (MediLLM-RAG):
-- ✅ Advanced flexibility - can answer complex medical questions
-- ✅ Retrieval-Augmented Generation for enhanced accuracy
-- ✅ Real-time knowledge updates via intelligent crawling
-- ✅ Detailed reasoning and explanations
-- ✅ Multi-modal understanding (text + images)
-- ✅ Human-like conversational interface
-- ❌ Requires sophisticated prompt engineering
-- ❌ Higher computational requirements
+# Get RAG stats
+stats = model.get_rag_stats()
+```
 
 ## 📊 Dataset
 
-- **Source**: keremberke/chest-xray-classification
+- **Source**: keremberke/chest-xray-classification (Hugging Face)
 - **Test Set**: 582 images
   - NORMAL: 171 images (29.4%)
   - PNEUMONIA: 411 images (70.6%)
-- **Size**: ~21 MB
 - **Format**: 640x640 RGB JPEG
+- **Size**: ~21 MB
 
-## 📦 Advanced Requirements
+## 🤖 Models
 
-- Python 3.8+
-- **Core AI Stack**:
-  - gradio (Advanced UI)
-  - transformers (LLM support)
-  - torch (Deep learning)
-  - huggingface-hub (Model management)
-- **RAG & Crawling**:
-  - datasets (Data processing)
-  - Pillow (Image processing)
-  - requests (Web crawling)
-  - beautifulsoup4 (HTML parsing)
-- **Future Additions**:
-  - chromadb (Vector database)
-  - langchain (RAG framework)
-  - scrapy (Advanced crawling)
+### Apple FastVLM-0.5B
+- **Type**: Vision-Language Model
+- **Parameters**: ~0.8B
+- **Architecture**: FastViTHD + Qwen2-0.5B
+- **Capabilities**: Image understanding, visual QA, detailed reasoning
 
-All dependencies are installed automatically by the download script.
+### RAG Enhancement
+- **Vector DB**: ChromaDB
+- **Embeddings**: Sentence transformers
+- **Knowledge Base**: Medical literature (10+ documents)
+- **Retrieval**: Semantic search with relevance scoring
 
-## ⚠️ Important Disclaimer
+## 📦 Dependencies
 
-**This tool is for educational and research purposes only.**
+### Core
+- Python 3.7+
+- transformers
+- torch
+- gradio
+- accelerate
+- timm
 
-- FastVLM is a **general-purpose** vision-language model
-- It is **NOT specifically trained** for medical diagnosis
-- **Do NOT use** for clinical decision-making
-- Always consult qualified healthcare professionals for medical decisions
+### RAG-specific
+- chromadb
+- sentence-transformers
+- langchain
+- pypdf
 
-## 🎯 Advanced Use Cases
+See `requirements_rag.txt` for complete list.
 
-### ✅ Perfect For:
-- 🎓 Educational demonstrations of LLM + RAG capabilities
-- 🔬 Advanced medical image analysis research
-- 🧠 Understanding how AI interprets medical images
-- 📚 Generating detailed medical image descriptions
-- 🔄 Comparing LLM vs. traditional model approaches
-- 🕷️ Medical knowledge base construction
-- 💡 AI-powered medical research assistance
-- 🎯 Multi-modal medical AI development
+## ⚠️ Disclaimer
 
-### ❌ Not Suitable For:
-- 🏥 Clinical diagnosis or patient care
-- ⚖️ Medical decision-making
-- 🏭 Production medical systems
-- 👨‍⚕️ Replacing qualified healthcare professionals
+**For Educational and Research Purposes Only**
 
-## 🔬 For Better Medical Classification
+- Not FDA approved or clinically validated
+- General-purpose VLM, not medical-specific
+- Should NOT replace professional medical diagnosis
+- Always consult qualified healthcare professionals
 
-If you need accurate pneumonia detection, consider models specifically trained for chest X-rays:
-- `lxyuan/vit-xray-pneumonia-classification` (96.7% accuracy)
-- `microsoft/resnet-50` fine-tuned on chest X-rays
-- Other medical imaging-specific models
+## 📚 Documentation
 
-## 📚 References
+- [Main Documentation](docs/README.md)
+- [RAG System Guide](docs/RAG_README.md)
+- [Project Status](docs/PROJECT_STATUS.md)
+- [Project Summary](docs/PROJECT_SUMMARY.md)
 
-- **FastVLM Paper**: [FastVLM: Efficient Vision Encoding for Vision Language Models](https://arxiv.org/abs/2412.13303) (CVPR 2025)
-- **Model**: [apple/FastVLM-0.5B on Hugging Face](https://huggingface.co/apple/FastVLM-0.5B)
-- **Dataset**: [keremberke/chest-xray-classification](https://huggingface.co/datasets/keremberke/chest-xray-classification)
+## 🧪 Testing
 
-## 🚀 Future Roadmap
+```bash
+# Test all RAG components
+python -m tests.test_rag
 
-- 🔍 **RAG Implementation**: Advanced retrieval-augmented generation
-- 🕷️ **Intelligent Crawling**: Medical literature and knowledge base updates
-- 🧠 **Enhanced LLM**: Fine-tuning for medical domain expertise
-- 📊 **Vector Database**: ChromaDB integration for knowledge storage
-- 🔄 **Real-time Updates**: Dynamic medical knowledge integration
-- 🎯 **Multi-modal RAG**: Text + image + metadata fusion
-- 📱 **API Development**: RESTful API for integration
-- 🌐 **Web Deployment**: Cloud-based medical AI platform
+# Test vector database
+python -m src.rag.vector_db
+
+# Test knowledge base
+python -m src.rag.knowledge_base
+```
+
+## 🚀 Quick Commands
+
+```bash
+# Standard app
+python -m apps.app_standard
+
+# RAG app
+python -m apps.app_rag
+
+# Unified app
+python -m apps.app_unified
+
+# Run tests
+python -m tests.test_rag
+
+# Setup RAG
+bash scripts/setup_rag.sh
+
+# Download data
+bash scripts/download_test_data.sh
+```
+
+## 📈 Project Status
+
+- ✅ FastVLM Integration
+- ✅ Web Interface
+- ✅ RAG System
+- ✅ Medical Knowledge Base
+- ✅ Vector Database
+- ✅ Test Suite
+- 🔄 Phase 2: Enhanced RAG with web crawling (in progress)
+
+## 👨‍💻 Development
+
+**Course**: CSE596 - Advanced Topics  
+**Institution**: NSU (North South University)  
+**Date**: October 2025  
+**Phase**: 2 (RAG Enhancement)
+
+## 📄 License
+
+Educational Use Only
 
 ---
 
-**Repository**: [MediLLM-RAG](https://github.com/nazndev/MediLLM-RAG)  
-**Course**: CSE596 - NSU  
-**Created**: October 2025  
-**Framework**: Gradio + Transformers + PyTorch + RAG + LLM
+**Last Updated**: October 21, 2025  
+**Version**: 2.0 (RAG-Enhanced)

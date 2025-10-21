@@ -1,12 +1,14 @@
 """
 RAG Engine for MediLLM-RAG
 Combines retrieval and generation for enhanced medical AI responses
+Now with Agentic RAG capabilities for intelligent knowledge retrieval
 """
 
 from typing import List, Dict, Any, Optional
 import logging
 from .vector_db import VectorDatabase
 from .knowledge_base import MedicalKnowledgeBase
+from .agentic_rag import AgenticRAG
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -16,19 +18,35 @@ logger = logging.getLogger(__name__)
 class RAGEngine:
     """
     Retrieval-Augmented Generation engine for medical knowledge enhancement
+    Now includes agentic capabilities for smarter knowledge retrieval
     """
     
-    def __init__(self, vector_db_path: str = "data/vector_db", knowledge_dir: str = "data/knowledge_base"):
+    def __init__(self, vector_db_path: str = "data/vector_db", knowledge_dir: str = "data/knowledge_base", 
+                 use_agentic_rag: bool = True):
         """
         Initialize RAG engine
         
         Args:
             vector_db_path: Path to vector database
             knowledge_dir: Path to knowledge base directory
+            use_agentic_rag: Whether to use agentic RAG system
         """
         # Initialize components
         self.vector_db = VectorDatabase(vector_db_path)
         self.knowledge_base = MedicalKnowledgeBase(knowledge_dir)
+        self.use_agentic_rag = use_agentic_rag
+        
+        # Initialize agentic RAG if enabled
+        if use_agentic_rag:
+            try:
+                self.agentic_rag = AgenticRAG(vector_db_path, knowledge_dir)
+                logger.info("✓ Agentic RAG System enabled")
+            except Exception as e:
+                logger.warning(f"Agentic RAG initialization failed: {e}. Using standard RAG.")
+                self.use_agentic_rag = False
+                self.agentic_rag = None
+        else:
+            self.agentic_rag = None
         
         # Initialize knowledge base in vector database
         self._initialize_knowledge_base()
@@ -123,7 +141,7 @@ class RAGEngine:
             return original_prompt
         
         # Build context section
-        context_section = "\n\n## Medical Knowledge Context:\n"
+        context_section = "\n\n## Medical Knowledge Context (for reference):\n"
         
         for i, doc in enumerate(context_docs, 1):
             context_section += f"\n**{i}. {doc['metadata'].get('type', 'Medical Information').title()}:**\n"
@@ -136,15 +154,15 @@ class RAGEngine:
 {context_section}
 
 ## Instructions:
-Please use the medical knowledge context above to provide a more accurate and detailed analysis. 
-Reference specific medical findings and terminology when appropriate. If the context doesn't 
-directly apply to the image, focus on the original prompt but incorporate relevant medical 
-principles from the context."""
+IMPORTANT: First, analyze the actual image you see and identify what type of X-ray it is (chest, leg, arm, skull, etc.).
+Then, if the medical knowledge context above is relevant to this specific type of X-ray, use it to enhance your analysis.
+If the context is NOT relevant to what you see in the image, IGNORE it and analyze the image based on what you actually observe.
+Focus on accurately describing what anatomical structures are visible in THIS specific image."""
         
         return enhanced_prompt
     
     def rag_analyze(self, original_prompt: str, query_type: str = "general", 
-                   n_context: int = 3) -> Dict[str, Any]:
+                   n_context: int = 3, image_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
         Perform RAG-enhanced analysis
         
@@ -152,39 +170,20 @@ principles from the context."""
             original_prompt: Original analysis prompt
             query_type: Type of query (e.g., 'pneumonia', 'normal', 'general')
             n_context: Number of context documents to retrieve
+            image_metadata: Optional metadata about the image (for agentic RAG)
             
         Returns:
             Dictionary with enhanced prompt and context information
         """
         try:
-            # Determine topic filter based on query type
-            topic_filter = None
-            if query_type.lower() in ['pneumonia', 'abnormal']:
-                topic_filter = 'pneumonia'
-            elif query_type.lower() in ['normal', 'healthy']:
-                topic_filter = 'normal_findings'
+            # Use Agentic RAG if enabled and image metadata provided
+            if self.use_agentic_rag and self.agentic_rag and image_metadata:
+                logger.info("Using Agentic RAG for intelligent knowledge retrieval")
+                return self._agentic_rag_analyze(original_prompt, image_metadata, n_context)
             
-            # Retrieve relevant context
-            context_docs = self.retrieve_relevant_context(
-                query=original_prompt,
-                n_results=n_context,
-                filter_topic=topic_filter
-            )
-            
-            # Enhance prompt with context
-            enhanced_prompt = self.enhance_prompt_with_context(original_prompt, context_docs)
-            
-            # Prepare result
-            result = {
-                'enhanced_prompt': enhanced_prompt,
-                'context_documents': context_docs,
-                'context_count': len(context_docs),
-                'query_type': query_type,
-                'rag_enabled': True
-            }
-            
-            logger.info(f"RAG analysis completed with {len(context_docs)} context documents")
-            return result
+            # Fallback to standard RAG
+            logger.info("Using standard RAG")
+            return self._standard_rag_analyze(original_prompt, query_type, n_context)
             
         except Exception as e:
             logger.error(f"Error in RAG analysis: {e}")
@@ -196,6 +195,94 @@ principles from the context."""
                 'rag_enabled': False,
                 'error': str(e)
             }
+    
+    def _agentic_rag_analyze(self, original_prompt: str, image_metadata: Dict[str, Any], 
+                            n_context: int = 3) -> Dict[str, Any]:
+        """
+        Perform agentic RAG analysis with intelligent knowledge retrieval
+        
+        Args:
+            original_prompt: Original prompt
+            image_metadata: Image metadata
+            n_context: Number of context documents
+            
+        Returns:
+            Enhanced analysis result
+        """
+        # Use agentic system to retrieve relevant knowledge
+        knowledge_result = self.agentic_rag.retrieve_knowledge(
+            prompt=original_prompt,
+            image_metadata=image_metadata,
+            max_sources=n_context
+        )
+        
+        knowledge_sources = knowledge_result['knowledge_sources']
+        xray_type = knowledge_result['xray_type']
+        
+        # Enhance prompt using agentic system
+        enhanced_prompt = self.agentic_rag.enhance_prompt_with_knowledge(
+            prompt=original_prompt,
+            knowledge_sources=knowledge_sources,
+            xray_type=xray_type
+        )
+        
+        # Prepare result
+        result = {
+            'enhanced_prompt': enhanced_prompt,
+            'context_documents': knowledge_sources,
+            'context_count': len(knowledge_sources),
+            'query_type': xray_type,
+            'rag_enabled': True,
+            'agentic_mode': True,
+            'used_web_crawler': knowledge_result['used_web_crawler'],
+            'agent_analysis': knowledge_result['agent_analysis']
+        }
+        
+        logger.info(f"Agentic RAG completed: {xray_type} X-ray, {len(knowledge_sources)} sources, web_crawler: {knowledge_result['used_web_crawler']}")
+        return result
+    
+    def _standard_rag_analyze(self, original_prompt: str, query_type: str, 
+                             n_context: int) -> Dict[str, Any]:
+        """
+        Standard RAG analysis (original implementation)
+        
+        Args:
+            original_prompt: Original prompt
+            query_type: Query type
+            n_context: Number of context documents
+            
+        Returns:
+            Enhanced analysis result
+        """
+        # Determine topic filter based on query type
+        topic_filter = None
+        if query_type.lower() in ['pneumonia', 'abnormal']:
+            topic_filter = 'pneumonia'
+        elif query_type.lower() in ['normal', 'healthy']:
+            topic_filter = 'normal_findings'
+        
+        # Retrieve relevant context
+        context_docs = self.retrieve_relevant_context(
+            query=original_prompt,
+            n_results=n_context,
+            filter_topic=topic_filter
+        )
+        
+        # Enhance prompt with context
+        enhanced_prompt = self.enhance_prompt_with_context(original_prompt, context_docs)
+        
+        # Prepare result
+        result = {
+            'enhanced_prompt': enhanced_prompt,
+            'context_documents': context_docs,
+            'context_count': len(context_docs),
+            'query_type': query_type,
+            'rag_enabled': True,
+            'agentic_mode': False
+        }
+        
+        logger.info(f"Standard RAG completed with {len(context_docs)} context documents")
+        return result
     
     def get_rag_stats(self) -> Dict[str, Any]:
         """

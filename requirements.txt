@@ -1,0 +1,24 @@
+# ============================================
+# MediLLM-RAG - Core Dependencies
+# Install this first for basic functionality
+# ============================================
+
+# AI/ML Core
+transformers>=4.30.0
+torch>=2.0.0
+torchvision>=0.15.0
+accelerate>=0.20.0
+timm>=0.9.0
+
+# Web UI
+gradio>=4.0.0
+
+# Data Handling
+Pillow>=9.5.0
+numpy>=1.24.0
+datasets>=2.14.0
+huggingface-hub>=0.16.0
+
+# Utilities
+requests>=2.31.0
+tqdm>=4.65.0

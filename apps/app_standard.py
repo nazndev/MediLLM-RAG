@@ -1,12 +1,19 @@
 """
-X-Ray Analysis Web UI using Apple FastVLM
-Interactive interface for analyzing X-ray images with a Vision-Language Model
+X-Ray Analysis Web UI - Standard Mode (No RAG)
+Interactive interface for analyzing X-ray images with FastVLM Vision-Language Model
 """
+
+import sys
+from pathlib import Path
+
+# Add project root to path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
 
 import gradio as gr
 from PIL import Image
-from model_template import XRayModel
-from use_test_dataset import load_test_dataset
+from models.model_template import XRayModel
+from utils.dataset_loader import load_test_dataset
 import random
 import os
 
@@ -191,15 +198,15 @@ def load_random_sample(class_type):
 
 
 # Create Gradio interface
-with gr.Blocks(title="X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) as demo:
+with gr.Blocks(title="X-Ray Analysis - Standard (No RAG)", theme=gr.themes.Soft()) as demo:
     gr.Markdown("""
-    # 🏥 X-Ray Analysis with Apple FastVLM
+    # 🏥 X-Ray Analysis - Standard Mode (No RAG)
     
-    Analyze X-ray images using a state-of-the-art Vision-Language Model.
+    Analyze X-ray images using FastVLM Vision-Language Model without medical knowledge retrieval.
     
     **Model**: apple/FastVLM-0.5B  
     **Type**: Vision-Language Model (VLM)  
-    **Capabilities**: Image understanding and description
+    **Mode**: Standard (No RAG enhancement)
     """)
     
     with gr.Tab("📸 Image Analysis"):
@@ -369,7 +376,7 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) as demo
 # Launch the app
 if __name__ == "__main__":
     print("\n" + "="*70)
-    print("🚀 Starting X-Ray Analysis Web UI (FastVLM)")
+    print("🚀 Starting X-Ray Analysis - Standard Mode (No RAG)")
     print("="*70)
     # Get port from environment variable or use default
     port = int(os.environ.get('GRADIO_SERVER_PORT', 7860))

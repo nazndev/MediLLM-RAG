@@ -250,7 +250,11 @@ if __name__ == "__main__":
     
     # Load test dataset
     print("Loading test dataset...")
-    from use_test_dataset import load_test_dataset
+    import sys
+    from pathlib import Path
+    project_root = Path(__file__).parent.parent
+    sys.path.insert(0, str(project_root))
+    from utils.dataset_loader import load_test_dataset
     test_dataset = load_test_dataset()
     
     print("\n" + "="*70)

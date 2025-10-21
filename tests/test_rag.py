@@ -7,8 +7,9 @@ Tests the RAG-enhanced X-ray analysis system
 import sys
 from pathlib import Path
 
-# Add src directory to path
-sys.path.append(str(Path(__file__).parent / "src"))
+# Add project root to path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
 
 def test_rag_components():
     """Test individual RAG components"""
@@ -59,7 +60,7 @@ def test_rag_enhanced_model():
     print("=" * 50)
     
     try:
-        from model_template_rag import XRayModelRAG
+        from models.model_template_rag import XRayModelRAG
         
         print("Initializing RAG-enhanced model (this may take 10-15 seconds)...")
         model = XRayModelRAG(enable_rag=True)
@@ -70,7 +71,7 @@ def test_rag_enhanced_model():
         
         # Test with sample data
         print("Testing with sample X-ray data...")
-        from use_test_dataset import load_test_dataset
+        from utils.dataset_loader import load_test_dataset
         test_dataset = load_test_dataset()
         
         if test_dataset:
@@ -107,8 +108,8 @@ def test_rag_vs_standard():
     print("=" * 50)
     
     try:
-        from model_template_rag import XRayModelRAG
-        from use_test_dataset import load_test_dataset
+        from models.model_template_rag import XRayModelRAG
+        from utils.dataset_loader import load_test_dataset
         
         # Initialize model
         model = XRayModelRAG(enable_rag=True)

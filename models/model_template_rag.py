@@ -10,9 +10,10 @@ import re
 import sys
 from pathlib import Path
 
-# Add src directory to path for RAG imports
-sys.path.append(str(Path(__file__).parent / "src"))
-from rag.rag_engine import RAGEngine
+# Add project root to path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
+from src.rag.rag_engine import RAGEngine
 
 
 class XRayModelRAG:
@@ -95,15 +96,37 @@ class XRayModelRAG:
         
         if self.enable_rag and use_rag and self.rag_engine:
             try:
-                # Determine query type for better context retrieval
-                query_type = self._determine_query_type(prompt)
+                # Quick image type detection before RAG retrieval
+                # This helps retrieve relevant context instead of defaulting to chest X-ray knowledge
+                image_type_hint = self._quick_image_type_detection(image)
                 
-                # Get RAG-enhanced prompt
-                rag_result = self.rag_engine.rag_analyze(prompt, query_type=query_type)
+                # Prepare image metadata for agentic RAG
+                image_metadata = {
+                    'type': image_type_hint,
+                    'aspect_ratio': image.size[0] / image.size[1],
+                    'width': image.size[0],
+                    'height': image.size[1]
+                }
+                
+                # Determine query type for better context retrieval
+                query_type = self._determine_query_type(prompt, image_type_hint)
+                
+                # Get RAG-enhanced prompt (will use agentic RAG if available)
+                rag_result = self.rag_engine.rag_analyze(
+                    prompt, 
+                    query_type=query_type,
+                    image_metadata=image_metadata
+                )
                 enhanced_prompt = rag_result['enhanced_prompt']
                 rag_context = rag_result['context_documents']
                 
-                print(f"RAG Enhancement: Retrieved {rag_result['context_count']} relevant medical documents")
+                # Log RAG mode
+                if rag_result.get('agentic_mode', False):
+                    print(f"🤖 Agentic RAG: Retrieved {rag_result['context_count']} sources for {rag_result.get('query_type', 'unknown')} X-ray")
+                    if rag_result.get('used_web_crawler', False):
+                        print("   📡 Used web crawler for additional knowledge")
+                else:
+                    print(f"RAG Enhancement: Retrieved {rag_result['context_count']} relevant medical documents")
                 
             except Exception as e:
                 print(f"⚠️  RAG enhancement failed: {e}")
@@ -252,18 +275,35 @@ class XRayModelRAG:
         
         return prediction, confidence, analysis, rag_info
     
-    def _determine_query_type(self, prompt: str) -> str:
+    def _determine_query_type(self, prompt: str, image_type_hint: str = None) -> str:
         """
         Determine the query type for better RAG context retrieval
         
         Args:
             prompt: User prompt
+            image_type_hint: Hint about image type from quick detection
             
         Returns:
             Query type string
         """
         prompt_lower = prompt.lower()
         
+        # If we have a strong hint from image detection, use it
+        if image_type_hint:
+            if 'bone' in image_type_hint or 'limb' in image_type_hint:
+                return 'bone'
+            elif 'dental' in image_type_hint or 'tooth' in image_type_hint:
+                return 'dental'
+            elif 'chest' in image_type_hint or 'thorax' in image_type_hint:
+                # Only use chest-specific queries if it's actually a chest X-ray
+                if any(term in prompt_lower for term in ['pneumonia', 'infection', 'consolidation']):
+                    return 'pneumonia'
+                elif any(term in prompt_lower for term in ['normal', 'healthy', 'clear']):
+                    return 'normal'
+                else:
+                    return 'general'
+        
+        # Fallback to prompt analysis
         if any(term in prompt_lower for term in ['pneumonia', 'infection', 'consolidation']):
             return 'pneumonia'
         elif any(term in prompt_lower for term in ['normal', 'healthy', 'clear']):
@@ -274,6 +314,31 @@ class XRayModelRAG:
             return 'dental'
         else:
             return 'general'
+    
+    def _quick_image_type_detection(self, image) -> str:
+        """
+        Quick detection of X-ray type to help RAG retrieve relevant context
+        Uses image aspect ratio and simple heuristics
+        
+        Args:
+            image: PIL Image
+            
+        Returns:
+            Image type hint (chest, bone, dental, limb, etc.)
+        """
+        width, height = image.size
+        aspect_ratio = width / height
+        
+        # Simple heuristics based on typical X-ray dimensions
+        # This is not perfect but helps avoid retrieving chest X-ray knowledge for limb X-rays
+        if 0.7 <= aspect_ratio <= 1.3:
+            # Square-ish images often chest X-rays
+            return 'chest'
+        elif aspect_ratio > 1.5 or aspect_ratio < 0.6:
+            # Very wide or very tall images often limb/bone X-rays
+            return 'bone_or_limb'
+        else:
+            return 'unknown'
     
     def _format_rag_context(self, context_docs: list) -> str:
         """
@@ -384,7 +449,11 @@ if __name__ == "__main__":
     
     # Load test dataset
     print("Loading test dataset...")
-    from use_test_dataset import load_test_dataset
+    import sys
+    from pathlib import Path
+    project_root = Path(__file__).parent.parent
+    sys.path.insert(0, str(project_root))
+    from utils.dataset_loader import load_test_dataset
     test_dataset = load_test_dataset()
     
     print("\n" + "="*70)

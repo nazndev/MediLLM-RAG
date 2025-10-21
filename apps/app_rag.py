@@ -1,19 +1,26 @@
 """
-Enhanced X-Ray Analysis Web UI with RAG Integration
-Interactive interface for analyzing X-ray images with RAG-enhanced Vision-Language Model
+X-Ray Analysis Web UI - RAG Mode (With Medical Knowledge)
+Interactive interface for analyzing X-ray images with FastVLM + Medical Knowledge Retrieval
 """
+
+import sys
+from pathlib import Path
+
+# Add project root to path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
 
 import gradio as gr
 from PIL import Image
-from model_template_rag import XRayModelRAG
-from use_test_dataset import load_test_dataset
+from models.model_template_rag import XRayModelRAG
+from utils.dataset_loader import load_test_dataset
 import random
 import os
 
 # Initialize model with RAG
-print("Loading Apple FastVLM model with RAG enhancement...")
+print("Loading FastVLM model with medical knowledge retrieval...")
 model = XRayModelRAG(enable_rag=True)
-print("✓ RAG-enhanced model ready!\n")
+print("✓ RAG model ready!\n")
 
 # Load test dataset for samples
 test_dataset = load_test_dataset()
@@ -21,12 +28,12 @@ test_dataset = load_test_dataset()
 
 def analyze_image_rag(image, custom_prompt=None, use_rag=True):
     """
-    Analyze an X-ray image using RAG-enhanced FastVLM
+    Analyze an X-ray image using FastVLM with optional RAG
     
     Args:
         image: PIL Image
         custom_prompt: Optional custom prompt for analysis
-        use_rag: Whether to use RAG enhancement
+        use_rag: Whether to use medical knowledge retrieval
         
     Returns:
         str: Formatted analysis result
@@ -40,13 +47,13 @@ def analyze_image_rag(image, custom_prompt=None, use_rag=True):
     else:
         prompt = "Analyze this X-ray image. Describe any abnormalities or findings you observe. Explain your reasoning in detail."
     
-    # Get RAG-enhanced analysis
+    # Get analysis with or without RAG
     analysis = model.analyze_xray(image, prompt, use_rag=use_rag)
     
     # Format result
-    rag_status = "RAG-Enhanced" if use_rag and model.enable_rag else "Standard"
+    rag_status = "With Medical Knowledge" if use_rag and model.enable_rag else "Standard"
     result = f"""
-# 🔬 {rag_status} X-Ray Analysis
+# 🔬 X-Ray Analysis ({rag_status})
 
 ## Model Response:
 {analysis}
@@ -55,10 +62,10 @@ def analyze_image_rag(image, custom_prompt=None, use_rag=True):
 
 **Model**: Apple FastVLM-0.5B  
 **Type**: Vision-Language Model  
-**Enhancement**: {'RAG (Retrieval-Augmented Generation)' if use_rag and model.enable_rag else 'Standard Analysis'}  
-**Approach**: Natural language image understanding with {'medical knowledge retrieval' if use_rag and model.enable_rag else 'basic analysis'}
+**Mode**: {'RAG (Medical Knowledge Retrieval)' if use_rag and model.enable_rag else 'Standard Analysis'}  
+**Approach**: Natural language image understanding {'with medical knowledge' if use_rag and model.enable_rag else 'without additional knowledge'}
 
-⚠️ **Important**: This is a general-purpose vision-language model enhanced with medical knowledge retrieval, not specifically trained for medical diagnosis. Always consult healthcare professionals for medical decisions.
+⚠️ **Important**: This is a general-purpose vision-language model, not specifically trained for medical diagnosis. Always consult healthcare professionals for medical decisions.
 """
     
     return result
@@ -157,20 +164,20 @@ def classify_image_rag(image, use_rag=True):
     if image is None:
         return "Please upload an image"
     
-    # Get RAG-enhanced classification
+    # Get classification with or without RAG
     prediction, confidence, analysis, rag_info = model.classify_xray(image, use_rag=use_rag)
     class_name = "NORMAL" if prediction == 0 else "ABNORMAL"
     emoji = "✅" if prediction == 0 else "⚠️"
     
     # Format RAG information
-    rag_status = "RAG-Enhanced" if use_rag and model.enable_rag else "Standard"
+    rag_status = "With Medical Knowledge" if use_rag and model.enable_rag else "Standard"
     rag_context_info = ""
     
     if use_rag and model.enable_rag and rag_info.get('context_count', 0) > 0:
         rag_context_info = f"\n**📚 Medical Knowledge Sources**: {rag_info['context_count']} relevant documents retrieved"
     
     result = f"""
-# {emoji} {rag_status} Classification: {class_name}
+# {emoji} Classification ({rag_status}): {class_name}
 
 ## Estimated Confidence: {confidence:.1%}
 {rag_context_info}
@@ -182,12 +189,12 @@ def classify_image_rag(image, use_rag=True):
 
 **Classification Approach**:
 - The model analyzes the image using natural language understanding
-- {'Enhanced with medical knowledge retrieval (RAG)' if use_rag and model.enable_rag else 'Standard analysis without knowledge enhancement'}
+- {'With medical knowledge retrieval (RAG)' if use_rag and model.enable_rag else 'Standard analysis without additional knowledge'}
 - Extracts binary classification from the textual response
 - Confidence is estimated (VLMs don't provide probability scores)
 
 **Model**: Apple FastVLM-0.5B (Vision-Language Model)  
-**Enhancement**: {'RAG (Retrieval-Augmented Generation)' if use_rag and model.enable_rag else 'Standard Analysis'}
+**Mode**: {'RAG (Medical Knowledge Retrieval)' if use_rag and model.enable_rag else 'Standard Analysis'}
 
 ⚠️ **Disclaimer**: This tool is for educational purposes only. Not for clinical use.
 """
@@ -238,19 +245,19 @@ def get_rag_stats():
 
 
 # Create Gradio interface
-with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) as demo:
+with gr.Blocks(title="X-Ray Analysis - RAG Mode", theme=gr.themes.Soft()) as demo:
     gr.Markdown("""
-    # 🏥 X-Ray Analysis with Apple FastVLM + RAG
+    # 🏥 X-Ray Analysis - RAG Mode (With Medical Knowledge)
     
-    Analyze X-ray images using a state-of-the-art Vision-Language Model enhanced with medical knowledge retrieval.
+    Analyze X-ray images using FastVLM with medical knowledge retrieval.
     
     **Model**: apple/FastVLM-0.5B  
     **Type**: Vision-Language Model (VLM)  
-    **Enhancement**: RAG (Retrieval-Augmented Generation)  
+    **RAG**: Retrieval-Augmented Generation enabled  
     **Capabilities**: Image understanding with medical knowledge integration
     """)
     
-    with gr.Tab("📸 RAG-Enhanced Analysis"):
+    with gr.Tab("📸 Image Analysis"):
         with gr.Row():
             with gr.Column():
                 input_image = gr.Image(
@@ -266,13 +273,13 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
                 )
                 
                 use_rag = gr.Checkbox(
-                    label="Enable RAG Enhancement",
+                    label="Enable Medical Knowledge Retrieval",
                     value=True,
-                    info="Use medical knowledge retrieval for enhanced analysis"
+                    info="Use RAG to retrieve relevant medical knowledge"
                 )
                 
                 with gr.Row():
-                    analyze_btn = gr.Button("🔬 Analyze with RAG", variant="primary", size="lg")
+                    analyze_btn = gr.Button("🔬 Analyze Image", variant="primary", size="lg")
                     clear_btn = gr.ClearButton([input_image, custom_prompt], value="🗑️ Clear")
                 
                 # Loading indicator
@@ -284,7 +291,7 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
                     pneumonia_btn = gr.Button("Load PNEUMONIA Sample", size="sm")
             
             with gr.Column():
-                analysis_output = gr.Markdown(label="RAG-Enhanced Analysis Result")
+                analysis_output = gr.Markdown(label="Analysis Result")
         
         # Button actions
         analyze_btn.click(
@@ -303,7 +310,7 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
             outputs=input_image
         )
     
-    with gr.Tab("🎯 RAG-Enhanced Classification"):
+    with gr.Tab("🎯 Classification"):
         with gr.Row():
             with gr.Column():
                 classify_input = gr.Image(
@@ -313,13 +320,13 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
                 )
                 
                 use_rag_classify = gr.Checkbox(
-                    label="Enable RAG Enhancement",
+                    label="Enable Medical Knowledge Retrieval",
                     value=True,
-                    info="Use medical knowledge retrieval for enhanced classification"
+                    info="Use RAG to retrieve relevant medical knowledge"
                 )
                 
                 with gr.Row():
-                    classify_btn = gr.Button("🎯 Classify with RAG", variant="primary", size="lg")
+                    classify_btn = gr.Button("🎯 Classify Image", variant="primary", size="lg")
                     classify_clear = gr.ClearButton([classify_input], value="🗑️ Clear")
                 
                 # Loading indicator for classification
@@ -331,7 +338,7 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
                     pneumonia_btn2 = gr.Button("Load PNEUMONIA Sample", size="sm")
             
             with gr.Column():
-                classify_output = gr.Markdown(label="RAG-Enhanced Classification Result")
+                classify_output = gr.Markdown(label="Classification Result")
         
         # Button actions for classification tab
         classify_btn.click(
@@ -364,20 +371,20 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
                 
                 - 📚 **Medical Knowledge Base**: Curated medical literature and guidelines
                 - 🔍 **Semantic Search**: Finding relevant medical context for each query
-                - 🧠 **Enhanced Responses**: More accurate and detailed medical analysis
+                - 🧠 **Better Responses**: More accurate and detailed medical analysis
                 - 📖 **Source Attribution**: References to medical knowledge sources
                 
                 **How it works**:
                 1. Your query is analyzed to determine relevant medical topics
                 2. The system searches a medical knowledge base for relevant information
                 3. Retrieved medical context is combined with your original prompt
-                4. The enhanced prompt is sent to the FastVLM model
+                4. The combined prompt is sent to the FastVLM model
                 5. The model provides more informed and accurate responses
                 
                 **Benefits**:
                 - ✅ More accurate medical terminology
                 - ✅ Better understanding of medical conditions
-                - ✅ Enhanced diagnostic reasoning
+                - ✅ Improved diagnostic reasoning
                 - ✅ Source attribution for transparency
                 """)
         
@@ -389,9 +396,9 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
     
     with gr.Tab("ℹ️ About"):
         gr.Markdown("""
-        ## About This RAG-Enhanced Application
+        ## About This Application
         
-        This application uses **Apple FastVLM-0.5B** enhanced with **RAG (Retrieval-Augmented Generation)**
+        This application uses **Apple FastVLM-0.5B** with **RAG (Retrieval-Augmented Generation)**
         to provide more accurate and informed X-ray analysis.
         
         ### Model Information
@@ -399,20 +406,20 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
         - **Architecture**: FastViTHD + Qwen2-0.5B Language Model
         - **Type**: Vision-Language Model (VLM)
         - **Size**: ~0.8B parameters
-        - **Enhancement**: RAG with medical knowledge retrieval
+        - **RAG**: Medical knowledge retrieval enabled
         
         ### RAG System Components
         
         **Vector Database**: ChromaDB for storing medical knowledge embeddings  
         **Knowledge Base**: Curated medical literature and guidelines  
         **Semantic Search**: Finding relevant medical context  
-        **Context Integration**: Enhancing prompts with medical knowledge  
+        **Context Integration**: Adding medical knowledge to prompts  
         
-        ### How RAG Enhancement Works
+        ### How RAG Works
         
-        **Standard Analysis**: FastVLM analyzes images using pre-trained knowledge only
+        **Standard Mode**: FastVLM analyzes images using pre-trained knowledge only
         
-        **RAG-Enhanced Analysis**: 
+        **RAG Mode**: 
         1. Query analysis determines relevant medical topics
         2. Medical knowledge base is searched for relevant information
         3. Retrieved context is integrated into the analysis prompt
@@ -462,7 +469,7 @@ with gr.Blocks(title="X-Ray Analysis - FastVLM + RAG", theme=gr.themes.Soft()) a
 # Launch the app
 if __name__ == "__main__":
     print("\n" + "="*70)
-    print("🚀 Starting RAG-Enhanced X-Ray Analysis Web UI")
+    print("🚀 Starting X-Ray Analysis - RAG Mode (With Medical Knowledge)")
     print("="*70)
     # Get port from environment variable or use default
     port = int(os.environ.get('GRADIO_SERVER_PORT', 7860))
