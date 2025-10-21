@@ -1,0 +1,297 @@
+"""
+Chest X-Ray Analysis Web UI using Apple FastVLM
+Interactive interface for analyzing chest X-rays with a Vision-Language Model
+"""
+
+import gradio as gr
+from PIL import Image
+from model_template import XRayModel
+from use_test_dataset import load_test_dataset
+import random
+
+# Initialize model
+print("Loading Apple FastVLM model...")
+model = XRayModel()
+print("✓ Model ready!\n")
+
+# Load test dataset for samples
+test_dataset = load_test_dataset()
+
+
+def analyze_image(image, custom_prompt=None):
+    """
+    Analyze a chest X-ray image using FastVLM
+    
+    Args:
+        image: PIL Image
+        custom_prompt: Optional custom prompt for analysis
+        
+    Returns:
+        str: Formatted analysis result
+    """
+    if image is None:
+        return "Please upload an image"
+    
+    # Use custom prompt or default
+    if custom_prompt and custom_prompt.strip():
+        prompt = custom_prompt
+    else:
+        prompt = "Analyze this chest X-ray image. Does it show signs of pneumonia or is it normal? Explain your reasoning in detail."
+    
+    # Get analysis
+    analysis = model.analyze_xray(image, prompt)
+    
+    # Format result
+    result = f"""
+# 🔬 X-Ray Analysis
+
+## Model Response:
+{analysis}
+
+---
+
+**Model**: Apple FastVLM-0.5B  
+**Type**: Vision-Language Model  
+**Approach**: Natural language image understanding
+
+⚠️ **Important**: This is a general-purpose vision-language model, not specifically trained for medical diagnosis. Always consult healthcare professionals for medical decisions.
+"""
+    
+    return result
+
+
+def classify_image(image):
+    """
+    Classify X-ray as NORMAL or PNEUMONIA
+    
+    Args:
+        image: PIL Image
+        
+    Returns:
+        str: Classification result with analysis
+    """
+    if image is None:
+        return "Please upload an image"
+    
+    # Get classification
+    prediction, confidence, analysis = model.classify_xray(image)
+    class_name = "NORMAL" if prediction == 0 else "PNEUMONIA"
+    emoji = "✅" if prediction == 0 else "⚠️"
+    
+    result = f"""
+# {emoji} Classification: {class_name}
+
+## Estimated Confidence: {confidence:.1%}
+
+## Full Analysis:
+{analysis}
+
+---
+
+**Classification Approach**:
+- The model analyzes the image using natural language understanding
+- Extracts binary classification from the textual response
+- Confidence is estimated (VLMs don't provide probability scores)
+
+**Model**: Apple FastVLM-0.5B (Vision-Language Model)
+
+⚠️ **Disclaimer**: This tool is for educational purposes only. Not for clinical use.
+"""
+    
+    return result
+
+
+def load_random_sample(class_type):
+    """Load a random sample from the test dataset"""
+    # Filter by class
+    if class_type == "NORMAL":
+        samples = [item for item in test_dataset if item['label'] == 0]
+    else:
+        samples = [item for item in test_dataset if item['label'] == 1]
+    
+    # Get random sample
+    sample = random.choice(samples)
+    return sample['image']
+
+
+# Create Gradio interface
+with gr.Blocks(title="Chest X-Ray Analysis - FastVLM", theme=gr.themes.Soft()) as demo:
+    gr.Markdown("""
+    # 🏥 Chest X-Ray Analysis with Apple FastVLM
+    
+    Analyze chest X-ray images using a state-of-the-art Vision-Language Model.
+    
+    **Model**: apple/FastVLM-0.5B  
+    **Type**: Vision-Language Model (VLM)  
+    **Capabilities**: Image understanding and description
+    """)
+    
+    with gr.Tab("📸 Image Analysis"):
+        with gr.Row():
+            with gr.Column():
+                input_image = gr.Image(
+                    label="Upload Chest X-Ray Image",
+                    type="pil",
+                    height=400
+                )
+                
+                custom_prompt = gr.Textbox(
+                    label="Custom Prompt (Optional)",
+                    placeholder="e.g., 'Describe the visible abnormalities in this X-ray'",
+                    lines=2
+                )
+                
+                with gr.Row():
+                    analyze_btn = gr.Button("🔬 Analyze Image", variant="primary", size="lg")
+                    clear_btn = gr.ClearButton([input_image, custom_prompt], value="🗑️ Clear")
+                
+                gr.Markdown("### 📁 Try Sample Images:")
+                with gr.Row():
+                    normal_btn = gr.Button("Load NORMAL Sample", size="sm")
+                    pneumonia_btn = gr.Button("Load PNEUMONIA Sample", size="sm")
+            
+            with gr.Column():
+                analysis_output = gr.Markdown(label="Analysis Result")
+        
+        # Button actions
+        analyze_btn.click(
+            fn=analyze_image,
+            inputs=[input_image, custom_prompt],
+            outputs=analysis_output
+        )
+        
+        normal_btn.click(
+            fn=lambda: load_random_sample("NORMAL"),
+            outputs=input_image
+        )
+        
+        pneumonia_btn.click(
+            fn=lambda: load_random_sample("PNEUMONIA"),
+            outputs=input_image
+        )
+    
+    with gr.Tab("🎯 Classification"):
+        with gr.Row():
+            with gr.Column():
+                classify_input = gr.Image(
+                    label="Upload Chest X-Ray Image",
+                    type="pil",
+                    height=400
+                )
+                
+                with gr.Row():
+                    classify_btn = gr.Button("🎯 Classify", variant="primary", size="lg")
+                    classify_clear = gr.ClearButton([classify_input], value="🗑️ Clear")
+                
+                gr.Markdown("### 📁 Try Sample Images:")
+                with gr.Row():
+                    normal_btn2 = gr.Button("Load NORMAL Sample", size="sm")
+                    pneumonia_btn2 = gr.Button("Load PNEUMONIA Sample", size="sm")
+            
+            with gr.Column():
+                classify_output = gr.Markdown(label="Classification Result")
+        
+        # Button actions for classification tab
+        classify_btn.click(
+            fn=classify_image,
+            inputs=classify_input,
+            outputs=classify_output
+        )
+        
+        normal_btn2.click(
+            fn=lambda: load_random_sample("NORMAL"),
+            outputs=classify_input
+        )
+        
+        pneumonia_btn2.click(
+            fn=lambda: load_random_sample("PNEUMONIA"),
+            outputs=classify_input
+        )
+    
+    with gr.Tab("ℹ️ About"):
+        gr.Markdown("""
+        ## About This Application
+        
+        This application uses **Apple FastVLM-0.5B**, a state-of-the-art Vision-Language Model,
+        to analyze chest X-ray images.
+        
+        ### Model Information
+        - **Model**: apple/FastVLM-0.5B
+        - **Architecture**: FastViTHD + Qwen2-0.5B Language Model
+        - **Type**: Vision-Language Model (VLM)
+        - **Size**: ~0.8B parameters
+        - **Approach**: Natural language image understanding
+        
+        ### How It Works
+        
+        **Analysis Mode**: The model analyzes X-ray images and provides detailed descriptions
+        in natural language, similar to how a radiologist might describe findings.
+        
+        **Classification Mode**: The model is prompted to classify images as NORMAL or PNEUMONIA,
+        then the response is parsed to extract a binary classification.
+        
+        ### Differences from Traditional Classification Models
+        
+        **Traditional Models (e.g., ViT for classification)**:
+        - Trained specifically on labeled chest X-ray datasets
+        - Output: Direct class probabilities (0.95 = 95% confidence)
+        - Faster and more accurate for specific tasks
+        
+        **Vision-Language Models (FastVLM)**:
+        - Pre-trained on diverse image-text pairs
+        - Output: Natural language descriptions and reasoning
+        - More flexible - can answer any question about the image
+        - Better for exploratory analysis and detailed descriptions
+        
+        ### Dataset
+        - **Source**: keremberke/chest-xray-classification  
+        - **Test Set**: 582 images (171 NORMAL, 411 PNEUMONIA)
+        
+        ### Important Disclaimer
+        
+        ⚠️ **This tool is for educational and research purposes only.**
+        
+        - FastVLM is a **general-purpose** vision-language model
+        - It is **NOT specifically trained** for medical diagnosis
+        - It **should NOT** be used for clinical decision-making
+        - Always consult qualified healthcare providers for medical decisions
+        
+        ### Recommended Use Cases
+        
+        ✅ **Good for**:
+        - Educational demonstrations of VLM capabilities
+        - Exploratory image analysis
+        - Understanding how VLMs interpret medical images
+        - Comparing VLM vs. specialized model approaches
+        
+        ❌ **Not suitable for**:
+        - Clinical diagnosis
+        - Medical decision-making
+        - Production medical systems
+        
+        ### For Better Medical Classification
+        
+        If you need accurate pneumonia detection, consider using models specifically
+        trained for chest X-ray classification, such as:
+        - lxyuan/vit-xray-pneumonia-classification
+        - microsoft/swin-tiny-patch4-window7-224
+        - Other medical imaging-specific models
+        
+        ---
+        
+        **Created**: October 2025  
+        **Course**: CSE596 - NSU  
+        **Framework**: Gradio + Transformers + PyTorch
+        """)
+
+# Launch the app
+if __name__ == "__main__":
+    print("\n" + "="*70)
+    print("🚀 Starting Chest X-Ray Analysis Web UI (FastVLM)")
+    print("="*70)
+    demo.launch(
+        share=False,
+        server_name="127.0.0.1",
+        server_port=7860,
+        show_error=True
+    )
